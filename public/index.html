@@ -524,8 +524,9 @@ try{
  const response=await fetch('data.json',{cache:'no-store',signal:AbortSignal.timeout(8000)});
  if(!response.ok)throw Error(response.status);
  const live=await response.json();
- if(!(live.flows.end>=flowData.end&&live.history[live.flows.end]?.length===9&&
- live.history[live.flows.end].every(v=>Number.isFinite(v?.[2]))&&stations.every(s=>live.flows.hourlyById[s[1]]?.length===24)))throw Error('PVL');
+ const last=Object.keys(live.history).sort().at(-1);
+ if(!(last>=Object.keys(data).sort().at(-1)&&live.flows.end>=flowData.end&&live.history[last]?.length===9&&
+ live.history[last].every(v=>Number.isFinite(v?.[2]))&&stations.every(s=>live.flows.hourlyById[s[1]]?.length===24)))throw Error('PVL');
  Object.assign(data,live.history);
  Object.assign(flowData,live.flows);
 }catch(error){sync.textContent='Aktualizace se nezdařila. Zobrazuji uložená data. · '}
@@ -839,7 +840,7 @@ function riverLayout(H){
 const previousWater=Array(9).fill(null);
 function panorama(H,replay=null){
  const {w,depth,X,level}=riverLayout(H);
- const s=seasonFor(simActive?new Date(stamp(flowData.end)+step*15*60000).toISOString().slice(0,16):current),palette=theme,colors=palette.fir;
+ const s=seasonFor(simActive?new Date(stamp(latest)+step*15*60000).toISOString().slice(0,16):current),palette=theme,colors=palette.fir;
  const snow='<path opacity="var(--snow)" d="M0 -63L-13 -35Q-5 -39 0 -35T13 -35ZM-10 -28L-17 -19L-5 -22L2 -18L10 -22L17 -19L10 -29Q0 -22 -10 -28Z" fill="#ecfaff"/>';
  let z=`<defs><pattern id="missing" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(40)"><rect width="12" height="12" fill="#e2ece4"/><rect width="4" height="12" fill="#c2d5ce"/></pattern>
  <linearGradient id="sky" x2="0" y2="1"><stop stop-color="${palette.sky[0]}"/><stop offset="1" stop-color="${palette.sky[1]}"/></linearGradient>
@@ -1026,7 +1027,7 @@ function hills(){
  const width=Math.max(1060,river.clientWidth),h=clamp(Math.round((innerHeight-(simActive?480:415))*1520/width),426,550)+(simActive?42:0);
  const focus=$('scene').contains(document.activeElement);
  $('scene').innerHTML=panorama(h);
- const instant=simActive?new Date(stamp(flowData.end)+step*15*60000).toISOString().slice(0,16):current;
+ const instant=simActive?new Date(stamp(latest)+step*15*60000).toISOString().slice(0,16):current;
  $('landDay').dateTime=instant.slice(0,10);
  $('landDay').textContent=long(instant.slice(0,10));
  $('landHour').textContent=instant.length===16?instant.slice(11):'';
@@ -1421,7 +1422,7 @@ function configureSimulation(save=true){
  pauseSimulation();
  if(save)saveSettings();
  syncEditor();
- scenario=routeFlows(data[flowData.end],reference,rates,hours,holds);
+ scenario=routeFlows(data[latest],reference,rates,hours,holds);
  const end=scenario.frames.length-1;
  $('simTime').max=end;
  $('runSim').disabled=$('simTime').disabled=$('finish').disabled=end===0;
@@ -1460,7 +1461,7 @@ function enterSimulation(enable){
  if(enable){
   previousDam=selected;
   $('mode').textContent='Simulace odtoku · změna naplnění';
-  $('origin').textContent=long(flowData.end);
+  $('origin').textContent=long(latest);
   if(!scenario)configureSimulation(false);else{syncEditor();showFrame(step)}
   revealStation();
  }else{select(previousDam);ticks()}

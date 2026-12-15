@@ -35,12 +35,12 @@ async function download(path){
  return new TextDecoder(charset).decode(bytes);
 }
 
-export function parseTables(volumeTable,tables){
+export function parseTables(volumeTable,tables,previous){
  const stocks=volumes(volumeTable),end=stocks[0]?.[0];
  if(stocks.length!==stations.length||new Set(stocks.map(v=>v[1])).size!==stations.length||stocks.some(v=>v[0]!==end))
   throw Error('Chybí společný čas nebo objem některé nádrže.');
  const times=Array.from({length:24},(_,i)=>new Date(Date.parse(end+'Z')-(23-i)*3600000).toISOString().slice(0,16));
- const hourlyById={},readings=Object.fromEntries(times.map(t=>[t,[]]));
+ const rates={},readings=Object.fromEntries(times.map(t=>[t,[]]));
  for(const [name,id,,min,max] of stations){
   const samples=new Map();
   for(const [date,h,q] of rows(tables[id])){
@@ -50,25 +50,40 @@ export function parseTables(volumeTable,tables){
    samples.set(t,[num(h),num(q)]);
   }
   const vol=stocks.find(v=>v[1]===id).slice(3);
-  hourlyById[id]=times.map(t=>{
-   const [level,rate]=samples.get(t)||[];
-   if(!Number.isFinite(rate)||rate<0||!Number.isFinite(level)||level<min-10||level>max+10)
-    throw Error('Chybí platné měření '+name+' '+t);
-   readings[t].push(t===end?[level,...vol]:[level,null,null,null]);
-   return rate;
-  });
+  rates[id]=new Map();
+  previous?.hourlyById[id]?.forEach((q,j)=>rates[id].set(Date.parse(previous.from+'Z')+j*3600000,q));
+  for(const [date,,q] of rows(tables[id])){
+   const t=stamp(date);
+   if(t&&num(q)!=null&&num(q)>=0)rates[id].set(Date.parse(t+'Z'),num(q));
+  }
+  for(const t of times){
+   const level=samples.get(t)?.[0];
+   if(!Number.isFinite(level)||level<min-10||level>max+10){
+    if(t===end)throw Error('Missing water level '+name+' '+t);
+    readings[t].push(null);
+   }else readings[t].push(t===end?[level,...vol]:[level,null,null,null]);
+  }
  }
- return {flows:{from:times[0],end,hourlyById},readings};
+ for(const t of times)if(readings[t].includes(null))delete readings[t];
+ const iso=t=>new Date(t).toISOString().slice(0,16);
+ for(let lag=0;lag<=24;lag++){
+  const last=Date.parse(end+'Z')-lag*3600000,first=last-23*3600000;
+  const hourlyById=Object.fromEntries(stations.map(([,id])=>[id,Array.from({length:24},(_,j)=>rates[id].get(first+j*3600000))]));
+  if(Object.values(hourlyById).every(row=>row.every(Number.isFinite)))
+   return {flows:{from:iso(first),end:iso(last),hourlyById},readings,end};
+ }
+ if(previous)return {flows:previous,readings,end};
+ throw Error('Missing 24h flows');
 }
 
 const path='public/data.json';
 const previous=JSON.parse(readFileSync(path,'utf8'));
 const volumeTable=await download('Objemy.aspx?data=1'),tables={};
 for(const [,id,oid] of stations)tables[id]=await download('Mereni.aspx?id='+id+'&oid='+oid);
-const {flows,readings}=parseTables(volumeTable,tables);
-if(flows.end<previous.flows.end)throw Error('Older PVL data: '+flows.end);
+const {flows,readings,end}=parseTables(volumeTable,tables,previous.flows);
+if(end<Object.keys(previous.history).sort().at(-1))throw Error('Older PVL data: '+flows.end);
 const history=previous.history;
 for(const [t,row] of Object.entries(readings))
- if(t===flows.end||!history[t])history[t]=row;
+ if(t===end||!history[t])history[t]=row;
 writeFileSync(path,JSON.stringify({history,flows}));
-console.log(flows.end,stations.length,'reservoirs, Slapy:',history[flows.end][6],flows.hourlyById.VLSL.at(-1));
+console.log(end,flows.end,stations.length,'reservoirs, Slapy:',history[end][6],flows.hourlyById.VLSL.at(-1));

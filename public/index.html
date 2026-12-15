@@ -79,6 +79,21 @@ const date=(t,short=false)=>Number(t.slice(8,10))+'. '+Number(t.slice(5,7))+'.'+
 const slug=i=>pv+'Mereni.aspx?id='+stations[i][1]+'&oid='+stations[i][2];
 $('station').innerHTML=['Všechny nádrže',...names].map(s=>'<option>'+s+'</option>').join('');
 $('land').innerHTML=landscape();
+// Keep the scenery round when the river stretches across a tall screen.
+const artwork=$('land').querySelector('svg');
+const figures=Array.from(artwork.querySelectorAll(':scope > g[transform]'))
+ .filter(g=>!g.querySelector('use[href="#dam"]')).map(g=>{
+  const inside=document.createElementNS('http://www.w3.org/2000/svg','g');
+  inside.append(...g.childNodes);g.append(inside);
+  return inside;
+ });
+new ResizeObserver(([entry])=>{
+ const {width,height}=entry.contentRect;
+ if(!width||!height)return;
+ const ratio=height*1400/(width*680);
+ const scale=Math.min(1.65,Math.sqrt(ratio));
+ for(const g of figures)g.setAttribute('transform','scale('+scale+' '+scale/ratio+')');
+}).observe(artwork);
 $('pins').innerHTML=names.map((n,i)=>{const j=[0,1,2,2,1,0,0,1,2][i];return '<button class="pin" style="left:'+ [19,49,79][j]+'%;--mobile:'+ [17,50,83][j]+'%;top:'+ [26,53,80][Math.floor(i/3)]+'%"><div class="gauge"><div class="water"></div><span></span></div><div class="tag">'+n+'<small></small></div></button>'}).join('');
 const pins=[...document.querySelectorAll('.pin')];
 let data=seed,mode=0,keys=[],play=null,message='Uložená měření',current,rows=[],pageSize=180;

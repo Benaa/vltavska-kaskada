@@ -2,7 +2,7 @@ name: Měření Vltavy
 on:
   workflow_dispatch:
   schedule:
-    - cron: '17 * * * *'
+    - cron: '47 * * * *'
   push:
     branches: [main]
 concurrency:

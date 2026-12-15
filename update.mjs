@@ -1,6 +1,5 @@
-import {readFileSync,writeFileSync} from "node:fs";
+import {readFileSync,writeFileSync} from 'node:fs';
 const stations=[["Lipno 1","VLL1",1,716.1,724.9],["Lipno 2","VLL2",1,557.6,562.7],["Hněvkovice","VLHN",1,364.6,370.1],["Kořensko","VLKO",1,347.8,352.6],["Orlík","VLOR",2,329.6,349.9],["Kamýk","VLKA",2,282.1,284.6],["Slapy","VLSL",2,246.6,270.6],["Štěchovice","VLST",2,215.8,219.4],["Vrané","VLVE",2,199.1,200.1]];
-// Constants and the standalone page are injected by scripts/build.mjs.
 import {execFileSync} from "node:child_process";
 const root='https://www.pvl.cz/portal/nadrze/cz/pc/';
 const clean=s=>s.replace(/<[^>]*>/g,' ').replace(/&nbsp;|&#160;|&#xa0;/gi,' ').replace(/\s+/g,' ').trim();
@@ -23,14 +22,6 @@ function volumes(html){
  }
  return points;
 }
-function levels(html,station){
- const out=[];
- for(const a of rows(html)){
-  let t=stamp(a[0]),h=num(a[1]);
-  if(t && h!==null && h>=station[3]-10 && h<=station[4]+10)out.push([t,station[1],h,null,null,null]);
- }
- return out;
-}
 async function download(path){
  if(process.platform==='win32'){
   // Schannel retrieves and verifies the intermediate certificates for PVL.
@@ -43,20 +34,41 @@ async function download(path){
  const charset=(r.headers.get('content-type')||'').match(/charset=([\w-]+)/i)?.[1]||'utf-8';
  return new TextDecoder(charset).decode(bytes);
 }
+
+export function parseTables(volumeTable,tables){
+ const stocks=volumes(volumeTable),end=stocks[0]?.[0];
+ if(stocks.length!==stations.length||new Set(stocks.map(v=>v[1])).size!==stations.length||stocks.some(v=>v[0]!==end))
+  throw Error('Chybí společný čas nebo objem některé nádrže.');
+ const times=Array.from({length:24},(_,i)=>new Date(Date.parse(end+'Z')-(23-i)*3600000).toISOString().slice(0,16));
+ const hourlyById={},readings=Object.fromEntries(times.map(t=>[t,[]]));
+ for(const [name,id,,min,max] of stations){
+  const samples=new Map();
+  for(const [date,h,q] of rows(tables[id])){
+   const t=stamp(date);
+   if(!times.includes(t))continue;
+   if(samples.has(t))throw Error('Duplicitní čas '+t+' u '+name);
+   samples.set(t,[num(h),num(q)]);
+  }
+  const vol=stocks.find(v=>v[1]===id).slice(3);
+  hourlyById[id]=times.map(t=>{
+   const [level,rate]=samples.get(t)||[];
+   if(!Number.isFinite(rate)||rate<0||!Number.isFinite(level)||level<min-10||level>max+10)
+    throw Error('Chybí platné měření '+name+' '+t);
+   readings[t].push(t===end?[level,...vol]:[level,null,null,null]);
+   return rate;
+  });
+ }
+ return {flows:{from:times[0],end,hourlyById},readings};
+}
+
 const path='public/data.json';
-const {history:h}=JSON.parse(readFileSync(path,'utf8'));
-const v=volumes(await download('Objemy.aspx'));
-if(v.length!==9)throw Error('Počet nádrží s údaji o zásobním prostoru: '+v.length);
-const readings=[];
-for(const s of stations){
- const a=levels(await download('Mereni.aspx?id='+s[1]+'&oid='+s[2]),s);
- if(!a.length)throw Error('Chybí hladina '+s[0]);
- readings.push(...a);
-}
-for(const [t,id,...a] of [...v,...readings]){
- const i=stations.findIndex(s=>s[1]===id);
- const row=h[t]??=Array(9).fill(null),old=row[i]||[];
- row[i]=a.map((x,j)=>x??old[j]??null);
-}
-writeFileSync(path,'{"history":{\n'+Object.keys(h).sort().map(k=>JSON.stringify(k)+':'+JSON.stringify(h[k])).join(',\n')+'\n}}\n');
-console.log(v[0][0], v.length,'nádrží,',readings.length,'měření');
+const previous=JSON.parse(readFileSync(path,'utf8'));
+const volumeTable=await download('Objemy.aspx?data=1'),tables={};
+for(const [,id,oid] of stations)tables[id]=await download('Mereni.aspx?id='+id+'&oid='+oid);
+const {flows,readings}=parseTables(volumeTable,tables);
+if(flows.end<previous.flows.end)throw Error('Older PVL data: '+flows.end);
+const history=previous.history;
+for(const [t,row] of Object.entries(readings))
+ if(t===flows.end||!history[t])history[t]=row;
+writeFileSync(path,JSON.stringify({history,flows}));
+console.log(flows.end,stations.length,'reservoirs, Slapy:',history[flows.end][6],flows.hourlyById.VLSL.at(-1));

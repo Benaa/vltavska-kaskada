@@ -141,6 +141,11 @@ th:first-child{text-align:left}
 .site:hover{filter:drop-shadow(0 0 3px #fefbbc)}
 
 .riverFrame{position:relative}
+#wormToggle{position:absolute;right:2.5%;bottom:13px;width:42px;height:42px;display:grid;place-items:center;padding:0;border-radius:50%;border:1px solid #ffffff50;background:#123d40ed;color:#ffc3b1;cursor:pointer;box-shadow:0 2px 6px #12333422}
+#wormToggle[aria-pressed=true]{background:#e2fff2;color:#db6354;border-color:#fff}
+#wormToggle:hover svg{transform:rotate(-10deg)}
+#wormToggle:focus-visible{outline:3px solid white;outline-offset:2px}
+@media(max-width:1060px){#wormToggle{right:10px;bottom:9px;width:36px;height:36px}}
 #soil{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .landDate{position:absolute;bottom:13px;left:2.5%;display:flex;align-items:center;gap:10px;color:#fffef1;font-size:clamp(18px,1.52vw,25px);font-weight:650;line-height:1.2;background:#123d40ed;border:1px solid #ffffff3b;border-radius:11px;padding:8px 13px;pointer-events:none;white-space:nowrap;box-shadow:0 2px 6px #12333422}
 .landDate svg{width:1.04em;height:1.04em;color:#a8efdd}
@@ -154,7 +159,14 @@ th:first-child{text-align:left}
 <button id="simulate" aria-pressed="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 8h16m-4-4 4 4-4 4M2 17q2.5-3 5 0t5 0 5 0 5 0"/></svg><span>Simulovat odtok</span></button>
 <button id="help" aria-label="Jak číst obrázek a graf"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 11v6M12 6v2"/></svg>Jak to číst?</button></header>
 <div class="riverFrame"><div id="river" aria-label="Krajina s devíti nádržemi"><div id="sceneWrap"><div id="scene"></div><svg id="soil" aria-hidden="true" preserveAspectRatio="none"></svg><div id="gates" hidden></div></div></div>
-<div class="landDate"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18M8 14h1m3 0h1m3 0h1m-9 3h1m3 0h1"/></svg><time id="landDay"></time><span id="landHour"></span></div></div>
+<div class="landDate"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18M8 14h1m3 0h1m3 0h1m-9 3h1m3 0h1"/></svg><time id="landDay"></time><span id="landHour"></span></div>
+<button type="button" id="wormToggle" aria-label="Žížaly" title="Zobrazit žížaly" aria-pressed="false">
+<svg aria-hidden="true" width="29" height="29" viewBox="0 0 32 32" fill="none">
+<path d="M4 23C12 28 8 12 15 18S24 25 24 11" stroke="currentColor" stroke-width="5.5" stroke-linecap="round"/>
+<path d="M12 16l-1 5m5-4-3 4" stroke="#ad514a" opacity=".55" stroke-width="1.4"/>
+<ellipse cx="23.6" cy="10" rx="4.6" ry="5.1" fill="currentColor"/>
+<circle cx="22" cy="9" r="1" fill="#16383c"/><path d="M20 12q2 1.5 3 0" stroke="#16383c" stroke-linecap="round"/>
+</svg></button></div>
 <section id="simulation" hidden aria-label="Simulace odtoku">
  <div class="simBanner"><strong class="gateHint"><i aria-hidden="true"></i> Táhni po hrázi <span>↑ zavřít</span> <span>↓ otevřít</span></strong><span>Model · <span id="origin"></span> · 1 h mezi nádržemi</span></div>
  <div class="cards simCards">
@@ -688,6 +700,22 @@ function recreation(i,x,w,surface,h,s,bank){
 // actual tunnel each worm has dug. Its oldest part fades away after 8 seconds.
 const soil=document.getElementById('soil');
 const worms=[];
+const wormToggle=document.getElementById('wormToggle');
+let wormsOn=false,landHeight=0;
+wormToggle.onclick=()=>{
+ wormsOn=!wormsOn;
+ wormToggle.setAttribute('aria-pressed',String(wormsOn));
+ wormToggle.title=wormsOn?'Skrýt žížaly':'Zobrazit žížaly';
+ if(wormsOn){
+  if(landHeight)drawSoil(landHeight);
+ }else{
+  cancelAnimationFrame(soilFrame);
+  soil.replaceChildren();
+  worms.length=0;
+  nearWorm=null;
+  soilHeight=0;
+ }
+};
 let soilHeight=0,soilFrame=0,soilTime=0;
 const randomBetween=(a,b)=>a+Math.random()*(b-a);
 function makeWorm(left,right,top,bottom,speed){
@@ -776,7 +804,7 @@ function renderWorm(w,now){
 // The overlay ignores clicks so all dam controls stay usable.
 let nearWorm=null;
 soil.parentElement.addEventListener('pointermove',event=>{
- if(event.pointerType==='touch'||event.buttons)return;
+ if(!wormsOn||event.pointerType==='touch'||event.buttons)return;
  const rect=soil.getBoundingClientRect();
  const x=(event.clientX-rect.left)*1520/rect.width,y=(event.clientY-rect.top)*soilHeight/rect.height;
  const hit=worms.find(w=>w.body.some(p=>Math.hypot(p.x-x,p.y-y)<(w===nearWorm?21:13)));
@@ -807,6 +835,8 @@ function paintSoil(){
  soilFrame=requestAnimationFrame(paintSoil);
 }
 function drawSoil(H){
+ landHeight=H;
+ if(!wormsOn)return;
  const now=sceneTime();
  if(H!==soilHeight){
   soilHeight=H;

@@ -5,28 +5,24 @@ on:
     - cron: '17 * * * *'
   push:
     branches: [main]
-permissions:
-  contents: write
-  pages: write
-  id-token: write
 concurrency:
   group: vltava-pages
   cancel-in-progress: false
 jobs:
-  publish:
-    runs-on: ubuntu-latest
+  archive:
+    runs-on: windows-latest
     timeout-minutes: 8
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
         with:
           node-version: '24'
       - name: Načíst PVL a archivovat nové hodnoty
+        shell: bash
         run: |
-          node update.mjs || echo "::warning::PVL nyní nedostupné, zůstává archiv"
+          node update.mjs
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add public/data.json
@@ -34,9 +30,27 @@ jobs:
             git commit -m "Aktualizace měření Povodí Vltavy"
             git push
           fi
-      - uses: actions/upload-pages-artifact@v4
+  publish:
+    needs: archive
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: public
+      - name: Počkat na dostupnost souborů pro Pages
+        run: sleep 10
       - id: deployment
-        uses: actions/deploy-pages@v4
-
+        uses: actions/deploy-pages@v5

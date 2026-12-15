@@ -1,6 +1,7 @@
 import {readFileSync,writeFileSync} from "node:fs";
 const stations=[["Lipno 1","VLL1",1,716.1,724.9],["Lipno 2","VLL2",1,557.6,562.7],["Hněvkovice","VLHN",1,364.6,370.1],["Kořensko","VLKO",1,347.8,352.6],["Orlík","VLOR",2,329.6,349.9],["Kamýk","VLKA",2,282.1,284.6],["Slapy","VLSL",2,246.6,270.6],["Štěchovice","VLST",2,215.8,219.4],["Vrané","VLVE",2,199.1,200.1]];
 // Constants and the standalone page are injected by scripts/build.mjs.
+import {execFileSync} from "node:child_process";
 const root='https://www.pvl.cz/portal/nadrze/cz/pc/';
 const clean=s=>s.replace(/<[^>]*>/g,' ').replace(/&nbsp;|&#160;|&#xa0;/gi,' ').replace(/\s+/g,' ').trim();
 const num=s=>/^-?\d+(?:[,.]\d+)?$/.test(s)?Number(s.replace(',','.')):null;
@@ -31,6 +32,11 @@ function levels(html,station){
  return out;
 }
 async function download(path){
+ if(process.platform==='win32'){
+  // Schannel retrieves and verifies the intermediate certificates for PVL.
+  const bytes=execFileSync(process.env.SystemRoot+'\\System32\\curl.exe',['--fail','--silent','--show-error','--location','--proto','=https','--max-time','20','--retry','2',root+path],{maxBuffer:4000000});
+  try{return new TextDecoder('utf-8',{fatal:true}).decode(bytes)}catch{return new TextDecoder('windows-1250').decode(bytes)}
+ }
  const r=await fetch(root+path,{signal:AbortSignal.timeout(8500)});
  if(!r.ok)throw Error('PVL '+r.status);
  const bytes=await r.arrayBuffer();
@@ -40,7 +46,7 @@ async function download(path){
 const path='public/data.json';
 const {history:h}=JSON.parse(readFileSync(path,'utf8'));
 const v=volumes(await download('Objemy.aspx'));
-if(v.length!==9)throw Error('Chybí část měření zásobního prostoru');
+if(v.length!==9)throw Error('Počet nádrží s údaji o zásobním prostoru: '+v.length);
 const readings=[];
 for(const s of stations){
  const a=levels(await download('Mereni.aspx?id='+s[1]+'&oid='+s[2]),s);
@@ -53,4 +59,4 @@ for(const [t,id,...a] of [...v,...readings]){
  row[i]=a.map((x,j)=>x??old[j]??null);
 }
 writeFileSync(path,'{"history":{\n'+Object.keys(h).sort().map(k=>JSON.stringify(k)+':'+JSON.stringify(h[k])).join(',\n')+'\n}}\n');
-console.log(v.length,'nádrží,',readings.length,'měření');
+console.log(v[0][0], v.length,'nádrží,',readings.length,'měření');

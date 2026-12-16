@@ -1,0 +1,47 @@
+name: Kontrola čerstvosti Vltavy
+on:
+  schedule:
+    - cron: '13,28,43,58 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/kontrola-vltavy.yml']
+
+permissions: {}
+concurrency:
+  group: vltava-kontrola
+  cancel-in-progress: false
+
+jobs:
+  kontrola:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - name: Zkontrolovat archiv a případně vyžádat měření
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TZ: Europe/Prague
+        shell: bash
+        run: |
+          set -euo pipefail
+          repo="repos/$GITHUB_REPOSITORY"
+          now=$(date +%s)
+          hour=$(date -d "@$now" +%FT%H:00)
+          prev=$(date -d "@$((now-3600))" +%FT%H:00)
+          gh api -H 'Accept: application/vnd.github.raw+json' "$repo/contents/public/data.json?ref=main" > data.json
+          level=$(jq -er '.history | keys | max' data.json)
+          flow=$(jq -er '.flows.end' data.json)
+          echo "Praha $hour, hladiny $level, odtoky $flow" | tee -a "$GITHUB_STEP_SUMMARY"
+          if [[ "$level" < "$hour" || "$flow" < "$prev" ]]; then
+            gh api "$repo/actions/runs?branch=main&per_page=30" > runs.json
+            if jq -e 'any(.workflow_runs[]; (.name == "Měření Vltavy" or .name == "Hodinový plán Vltavy") and .status != "completed")' runs.json >/dev/null; then
+              echo "Měření už běží nebo čeká." >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            gh workflow run aktualizace.yml --ref main --repo "$GITHUB_REPOSITORY"
+            echo "Vyžádáno měření přes workflow_dispatch." >> "$GITHUB_STEP_SUMMARY"
+          fi

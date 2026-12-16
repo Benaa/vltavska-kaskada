@@ -1,0 +1,13 @@
+name: Hodinový plán Vltavy
+on:
+  schedule:
+    - cron: '21 * * * *'
+    - cron: '51 * * * *'
+permissions: {}
+jobs:
+  mereni:
+    permissions:
+      contents: write
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/aktualizace.yml

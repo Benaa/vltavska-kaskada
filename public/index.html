@@ -1088,6 +1088,33 @@ function panel(){
  $('source').href='https://www.pvl.cz/portal/nadrze/cz/pc/Mereni.aspx?id='+id+'&oid='+oid;
  $('daily').href='https://kolikvody.cz/nadrze/'+slugs[selected];
 }
+function chartSeries(begin,end,period,selected){
+ const rows=[],buckets=new Map();
+ for(const t of Object.keys(data)){
+  if(t.length!==16||t>latest)continue;
+  const v=data[t][selected]?.[0];
+  if(!Number.isFinite(v)||stamp(t)<begin)continue;
+  const day=t.slice(0,10);
+  if(!buckets.has(day))buckets.set(day,[]);
+  buckets.get(day).push({t,v});
+ }
+ if(period>=30){
+  const archiveRows=new Map();
+  for(const t of [...days,...reports]){
+   const day=t.slice(0,10),row=displayed[t][selected];
+   if(buckets.has(day)||stamp(t)<begin||stamp(t)>end||!Number.isFinite(row?.[0]))continue;
+   const estimate=row[4]==='odhad';
+   if(!estimate||!archiveRows.has(day))archiveRows.set(day,{t,v:row[0],estimate});
+  }
+  rows.push(...archiveRows.values());
+ }
+ for(const [day,samples] of buckets){
+  if(period<365)rows.push(...samples);
+  else if(day===latest.slice(0,10))rows.push({t:latest,v:data[latest][selected][0]});
+  else rows.push({t:day,v:samples.reduce((sum,p)=>sum+p.v,0)/samples.length,n:samples.length});
+ }
+ return rows.sort((a,b)=>byTime(a.t,b.t));
+}
 function graph(){
  hideTip();
  const W=plot.clientWidth,H=plot.clientHeight;
@@ -1097,15 +1124,14 @@ function graph(){
  const available=times.filter(t=>displayed[t][selected]?.[0]!=null);
  const grouped=period>=30;
  const begin=full?stamp(allTimes[0]):year?startYear:end-period*DAY;
- const series=grouped?[...reports.filter(t=>displayed[t][selected]&&stamp(t)>=begin),...days.filter(d=>!displayed[d+'W']?.[selected]||stamp(d+'W')<begin),latest].sort(byTime):hourly;
- const list=series.filter(t=>stamp(t)>=begin&&stamp(t)<=end&&displayed[t][selected]?.[0]!=null);
- const a=list.map(t=>displayed[t][selected][0]);
+ const rows=chartSeries(begin,end,period,selected);
+ const list=rows.map(p=>p.t),a=rows.map(p=>p.v);
  const bounds=grouped?a.concat(available.filter(t=>stamp(t)>=begin).map(t=>displayed[t][selected][0])):a;
  const lo=Math.min(...bounds),hi=Math.max(...bounds),range=Math.max(.02,hi-lo);
  const steps=[.01,.02,.03,.04,.05,.1,.15,.2,.25,.3,.4,.5,.75,1,1.5,2,3,4,5,10,20];
  const step=steps.find(s=>s>=range/4-1e-8)||range/4,minimum=Math.floor(lo/step+1e-7)*step,maximum=Math.max(minimum+step,Math.ceil(hi/step-1e-7)*step);
- const start=year?begin:period===30?Math.min(stamp(days[0]+'W'),stamp(list[0])):stamp(list[0]),x=t=>left+(right-left)*(stamp(t)-start)/Math.max(1,end-start),y=h=>top+(bottom-top)*(maximum-h)/(maximum-minimum);
- points=list.map((t,j)=>({x:x(t),y:y(a[j]),t,v:a[j]}));
+ const start=begin,x=t=>left+(right-left)*(stamp(t)-start)/Math.max(1,end-start),y=h=>top+(bottom-top)*(maximum-h)/(maximum-minimum);
+ points=rows.map(p=>({...p,x:x(p.t),y:y(p.v)}));
  let chart='<defs><linearGradient id="tint" x2="0" y2="1"><stop stop-color="#35bab6" stop-opacity=".32"/><stop offset="1" stop-color="#74d2c3" stop-opacity=".06"/></linearGradient></defs>';
  const count=Math.round((maximum-minimum)/step),stride=H<140&&count>=4?2:1;
  for(let j=0;j<=count;j+=stride){
@@ -1123,26 +1149,21 @@ function graph(){
  const segments=[];
  for(const point of points){
   const seg=segments.at(-1);
-  if(displayed[point.t][selected]?.[4]==='odhad'){
-   if(seg?.length)chart+=line(seg.at(-1).x,seg.at(-1).y,point.x,point.y,'#849b98',1.8,'stroke-dasharray="4 4"');
-   segments.push([point]);continue;
-  }
-  if(seg&&displayed[seg.at(-1).t][selected]?.[4]==='odhad'){
-   chart+=line(seg.at(-1).x,seg.at(-1).y,point.x,point.y,'#849b98',1.8,'stroke-dasharray="4 4"');
-   segments.push([point]);continue;
-  }
-  if(!seg||stamp(point.t)-stamp(seg.at(-1).t)>36*DAY)segments.push([point]);
-  else seg.push(point);
+  const prev=seg?.at(-1),gap=prev?stamp(point.t)-stamp(prev.t):Infinity;
+  if(gap>36*DAY){segments.push([point]);continue}
+  const limit=point.t.length===16&&prev.t.length===16?HOUR:2*DAY-1;
+  if(point.estimate||prev.estimate||gap>limit){
+   chart+=line(prev.x,prev.y,point.x,point.y,'#849b98',1.8,'stroke-dasharray="4 4"');
+   segments.push([point]);
+  }else seg.push(point);
  }
  for(const seg of segments){
   const route=seg.map(p=>p.x+','+p.y).join(' ');
-  const dashed=grouped&&seg.at(-1)===endPoint&&seg.length>1;
-  const solid=dashed?seg.slice(0,-1).map(p=>p.x+','+p.y).join(' '):route;
+  const solid=route;
   if(seg.length>1)chart+='<polygon points="'+seg[0].x+','+bottom+' '+route+' '+seg.at(-1).x+','+bottom+'" fill="url(#tint)"/><polyline points="'+solid+'" fill="none" stroke="'+teal+'" stroke-width="2.65" stroke-linejoin="round" stroke-linecap="round"/>';
-  if(dashed)chart+=line(seg.at(-2).x,seg.at(-2).y,right,endPoint.y,teal,2.2,'stroke-dasharray="4 3"');
  }
  const dot=(X,Y,r,c,e='')=>'<circle cx="'+X+'" cy="'+Y+'" r="'+r+'" fill="'+c+'" '+e+'/>';
- points.forEach(p=>{if(displayed[p.t][selected]?.[4]!=='odhad')chart+=dot(p.x,p.y,2.5,teal)});
+ points.forEach((p,i)=>{if(!p.estimate&&p.x-(points[i-1]?.x??-Infinity)>6&&(points[i+1]?.x??Infinity)-p.x>6)chart+=dot(p.x,p.y,2.5,teal)});
  chart+=line(right,top,right,bottom,'#468e89',1,'stroke-dasharray="3 3"')+dot(right,endPoint.y,9,'#04868b32')+dot(right,endPoint.y,5.6,teal,'stroke="#fff" stroke-width="2"');
  const showSelection=current!==latest&&stamp(current)>=start;
  if(showSelection){
@@ -1154,15 +1175,16 @@ function graph(){
  $('chart').setAttribute('aria-label',names[selected]+', '+long(list[0])+' až '+long(latest)+', poslední hladina '+fmt(a.at(-1))+' m n. m.');
  if(year&&points[0].x>left+140)chart+=text((left+points[0].x)/2,(top+bottom)/2,'Bez měření',13,'#6e8684');
  $('chart').innerHTML=chart;
- $('coverage').textContent=$('coverage').textContent.replace(' Šedě čárkovaně jsou odhady.','')+(points.some(p=>displayed[p.t][selected]?.[4]==='odhad')?' Šedě čárkovaně jsou odhady.':'');
- $('legend').innerHTML='<span><i></i>'+(grouped?(list.some(isWeek)?'Archiv a měření':'Denní průměry'):'Měření')+(year?' · '+(list.some(isWeek)?list[0].slice(5,7)+'/'+list[0].slice(0,4)+' – '+latest.slice(5,7)+'/'+latest.slice(0,4):'od '+date(list[0])):' · '+date(list[0])+' – '+date(latest))+'</span>'+(showSelection?'<span><i class="orange"></i>'+(values[selected]?'Výběr':'Bez dat')+'</span>':current!==latest?'<span>Mimo graf</span>':'')+'<span class="end">Poslední měření <b>'+fmt(a.at(-1))+' m n. m.</b> · '+latest.slice(11)+'</span>';
+ const note=' Šedě čárkovaně jsou odhady nebo mezery v měření.';
+ $('coverage').textContent=$('coverage').textContent.replace(note,'')+(segments.length>1?note:'');
+ $('legend').innerHTML='<span><i></i>'+(year?'Archiv a denní průměry':grouped?'Archiv a měření':'Měření')+(year?' · '+(list.some(isWeek)?list[0].slice(5,7)+'/'+list[0].slice(0,4)+' – '+latest.slice(5,7)+'/'+latest.slice(0,4):'od '+date(list[0])):' · '+date(list[0])+' – '+date(latest))+'</span>'+(showSelection?'<span><i class="orange"></i>'+(values[selected]?'Výběr':'Bez dat')+'</span>':current!==latest?'<span>Mimo graf</span>':'')+'<span class="end">Poslední měření <b>'+fmt(a.at(-1))+' m n. m.</b> · '+latest.slice(11)+'</span>';
  document.querySelectorAll('[data-days]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.days===period))
 }
 function hideTip(){hover=-1;$('tip').hidden=true;$('cursor')?.setAttribute('visibility','hidden')}
 function showPoint(i){
  hover=i;const p=points[i],tip=$('tip'),cursor=$('cursor');
  cursor.setAttribute('visibility','visible');cursor.setAttribute('transform','translate('+p.x+' 0)');cursor.lastElementChild.setAttribute('cy',p.y);
- tip.innerHTML=long(p.t)+(isDay(p.t)?' · průměr':isWeek(p.t)?' · '+originTag(p.t,selected):'')+'<b>'+fmt(p.v)+' m n. m.</b>';tip.hidden=false;
+ tip.innerHTML=long(p.t)+(p.n?' · průměr PVL ('+p.n+' h)':p.estimate?' · odhad':isDay(p.t)?' · průměr':isWeek(p.t)?' · '+originTag(p.t,selected):'')+'<b>'+fmt(p.v)+' m n. m.</b>';tip.hidden=false;
  tip.style.left=clamp(p.x-tip.offsetWidth/2,0,plot.clientWidth-tip.offsetWidth)+'px';
  tip.style.top=(p.y>tip.offsetHeight+12?p.y-tip.offsetHeight-10:p.y+9)+'px';
 }

@@ -245,7 +245,8 @@ th:first-child{text-align:left}
 <div id="legend" class="legend"></div></section></div>
 <div class="controls"><div class="dateblock"><button id="play" aria-label="Přehrát rok"></button><div><span id="timeLabel"></span><b id="when"></b></div></div>
 <div class="time"><div class="track"><button id="prev" title="Předchozí záznam" aria-label="Předchozí záznam">‹</button><input id="bar" type="range" min="0" step="1" aria-label="Čas zobrazený v krajině a panelu"><button id="next" title="Další záznam" aria-label="Další záznam">›</button></div><div id="tick"></div></div><button id="last">Nejnovější</button></div>
-<div class="meta"><span id="coverage"></span><span>Velikosti nádrží a výškové stupně jsou orientační.</span><span><a id="report" target="_blank" rel="noopener">ČHMÚ</a> · <a id="source" target="_blank" rel="noopener">Povodí Vltavy</a> · <a id="daily" target="_blank" rel="noopener">Kolik vody</a></span></div></div><footer style="text-align:center;padding:12px 0 22px;color:#456869;font-size:14px"><span id="sync"></span>Made with ❤️ and ChatGPT by <a href="mailto:mb78@volny.cz">mb78@volny.cz</a></footer></main>
+<div class="meta"><span id="coverage"></span><span>Velikosti nádrží a výškové stupně jsou orientační.</span><span><a id="report" target="_blank" rel="noopener">ČHMÚ</a> · <a id="source" target="_blank" rel="noopener">Povodí Vltavy</a> · <a id="daily" target="_blank" rel="noopener">Kolik vody</a></span></div></div><footer style="text-align:center;padding:12px 0 22px;color:#456869;font-size:14px"><span id="sync"></span>Made with ❤️ and ChatGPT by <a href="mailto:mb78@volny.cz">mb78@volny.cz</a> 
+<div style="margin-top:8px"><a href="https://hits.sh/benaa.github.io/vltavska-kaskada/" target="_blank" rel="noopener noreferrer" title="Načtení stránky dnes a celkem · denní statistiky"><img referrerpolicy="no-referrer" height="20" alt="Načtení dnes / celkem" src="https://hits.sh/benaa.github.io/vltavska-kaskada.svg?view=today-total&amp;label=Dnes%20%2F%20celkem&amp;color=147874&amp;labelColor=385c62"></a></div></footer></main>
 <dialog id="explain"><button aria-label="Zavřít" onclick="this.parentElement.close()">×</button><h2>Jak číst krajinu</h2>
 <p id="simIntro" hidden>Táhni stavidlo dolů pro větší odtok a nahoru pro menší. Úplně nahoře je odtok nulový, úplně dole je 200 m³/s. Každá nádrž si pamatuje vlastní odtok i dobu změny. Světlá značka ukazuje průměr za 24 hodin. Tlačítko „Vrátit průměry“ obnoví výchozí hodnoty pro celou kaskádu.</p><p>Kliknutím na přehradu vybereš nádrž pro panel a graf. V měření i simulaci bubliny ukazují naplnění zásobního prostoru. Po kliknutí se pod krajinou zobrazí rozdělení objemu nádrže.</p>
 <p><b>Roční období</b> se mění automaticky podle zobrazeného data, v simulaci podle data výchozího měření. Krajina se pohybuje stále. Tlačítko ▶ u časové osy spustí záznamy od začátku roční historie. Pauza zastaví jen časovou osu.</p>
@@ -943,7 +944,7 @@ function fishSchool(i,bed,height,shore,right){
   const gold=(i+j)%3===0;
   const back=gold?'#ffc86a':'#a0e3e1',belly=gold?'#fff0af':'#e3faf0';
   return `<g class="fish" aria-hidden="true" pointer-events="none" transform="translate(${left} ${y})"
-    data-run="${run}" data-duration="${duration}" data-phase="${phase}" data-beat="${.48+.07*j}" opacity=".92">
+    data-id="${i}-${j}" data-run="${run}" data-duration="${duration}" data-phase="${phase}" data-beat="${.48+.07*j}" opacity=".92">
     <g class="fishRun"><g class="fishTurn"><g transform="scale(${scale})"><g class="fishRise">
     <path d="M-5 -3Q-3 -7 2 -6L4 -3M-4 3L-2 6 1 3" fill="${back}"/>
     <path class="fishTail" d="M-7 0Q-10 -4 -14 -5L-13 0 -14 5Q-10 4 -7 0" fill="${back}"/>
@@ -954,37 +955,50 @@ function fishSchool(i,bed,height,shore,right){
     </g></g></g></g></g>`;
  }).join('');
 }
-let fishFrame=0;
+let fishFrame=0,school=new Map();
 function startFish(){
  cancelAnimationFrame(fishFrame);
- const fish=Array.from($('scene').querySelectorAll('.fish'),el=>({
-  run:+el.dataset.run,duration:+el.dataset.duration,phase:+el.dataset.phase,beat:+el.dataset.beat,
-  body:el.querySelector('.fishRun'),turn:el.querySelector('.fishTurn'),
-  rise:el.querySelector('.fishRise'),tail:el.querySelector('.fishTail')
- }));
- if(!fish.length)return;
+ const previous=school;
+ school=new Map();
  const slow=matchMedia('(prefers-reduced-motion: reduce)').matches;
- let last=-1;
- function swim(){
-  const now=sceneTime();
-  if(now-last>=1/40){
-   last=now;
-   for(const f of fish){
-    const t=now*(slow?.65:1)+f.phase;
-    const angle=2*Math.PI*t/f.duration;
-    const x=f.run*(1-Math.cos(angle))/2;
-    const facing=Math.tanh(7*Math.sin(angle));
-    f.body.setAttribute('transform','translate('+x+' 0)');
-    f.turn.setAttribute('transform','scale('+facing+' 1)');
-    if(!slow){
-     f.rise.setAttribute('transform','translate(0 '+1.5*Math.sin(t*1.7)+') rotate('+3*Math.cos(t*1.7)+')');
-     f.tail.setAttribute('transform','translate(-8 0) scale('+(.76+.24*Math.cos(2*Math.PI*t/f.beat))+' 1) translate(8 0)');
-    }
+ for(const el of $('scene').querySelectorAll('.fish')){
+  const {id,run,duration,phase,beat}=el.dataset;
+  const {e:x,f:y}=el.transform.baseVal.getItem(0).matrix;
+  // Keep the cycle independent of path length when the water level changes.
+  const state=previous.get(id)?.state||{cycle:phase/duration,t:+phase,x,y,run:+run};
+  school.set(id,{state,x,y,run:+run,duration:+duration,beat:+beat,el,
+   body:el.querySelector('.fishRun'),turn:el.querySelector('.fishTurn'),
+   rise:el.querySelector('.fishRise'),tail:el.querySelector('.fishTail')});
+ }
+ if(!school.size)return;
+ let last=performance.now();
+ function swim(now){
+  const dt=clamp((now-last)/1000,0,1/30),step=dt*(slow?.65:1);
+  last=now;
+  const mix=1-Math.exp(-dt*10);
+  for(const f of school.values()){
+   const s=f.state;
+   s.cycle=(s.cycle+step/f.duration)%1;
+   s.t+=step;
+   for(const k of ['x','y','run']){
+    const delta=f[k]-s[k];
+    s[k]=Math.abs(delta)<.01?f[k]:s[k]+delta*mix;
+   }
+   const angle=2*Math.PI*s.cycle,t=s.t;
+   if(s.x!==f.x||s.y!==f.y||!f.settled){
+    f.el.setAttribute('transform','translate('+s.x+' '+s.y+')');
+    f.settled=s.x===f.x&&s.y===f.y;
+   }
+   f.body.setAttribute('transform','translate('+s.run*(1-Math.cos(angle))/2+' 0)');
+   f.turn.setAttribute('transform','scale('+Math.tanh(7*Math.sin(angle))+' 1)');
+   if(!slow){
+    f.rise.setAttribute('transform','translate(0 '+1.5*Math.sin(t*1.7)+') rotate('+3*Math.cos(t*1.7)+')');
+    f.tail.setAttribute('transform','translate(-8 0) scale('+(.76+.24*Math.cos(2*Math.PI*t/f.beat))+' 1) translate(8 0)');
    }
   }
   fishFrame=requestAnimationFrame(swim);
  }
- swim();
+ swim(last);
 }
 function cascadePie(){
  const rows=totalVolume.map((_,i)=>parts(i));
@@ -1312,10 +1326,16 @@ function chartSeries(begin,end,period,selected){
  }
  return rows.sort((a,b)=>byTime(a.t,b.t));
 }
+let chartCache;
 function graph(){
  hideTip();
  const W=plot.clientWidth,H=plot.clientHeight;
  if(simActive||!W||!H)return;
+ const key=[W,H,period,selected,latest].join('/');
+ if(chartCache?.key===key&&chartCache.data===data&&chartCache.times===times&&$('selectionMarker')){
+  chartCache.updateSelection();
+  return;
+ }
  const narrow=W<520,left=narrow?52:60,right=W-(narrow?14:20),top=19,bottom=H-24,end=stamp(latest);
  const full=period===archivePeriod,year=period>=365;
  const available=times.filter(t=>displayed[t][selected]?.[0]!=null);
@@ -1362,19 +1382,26 @@ function graph(){
  const dot=(X,Y,r,c,e='')=>'<circle cx="'+X+'" cy="'+Y+'" r="'+r+'" fill="'+c+'" '+e+'/>';
  points.forEach((p,i)=>{if(!p.estimate&&p.x-(points[i-1]?.x??-Infinity)>6&&(points[i+1]?.x??Infinity)-p.x>6)chart+=dot(p.x,p.y,2.5,teal)});
  chart+=line(right,top,right,bottom,'#468e89',1,'stroke-dasharray="3 3"')+dot(right,endPoint.y,9,'#04868b32')+dot(right,endPoint.y,5.6,teal,'stroke="#fff" stroke-width="2"');
+ function updateSelection(){
+  let marker='';
  const showSelection=current!==latest&&stamp(current)>=start;
  if(showSelection){
   const cx=x(current),cy=values[selected]?.[0]!=null?y(values[selected][0]):null;
-  chart+=line(cx,top-5,cx,bottom,orange,1.6,'stroke-dasharray="4 3"')+(cy==null?'':dot(cx,cy,6,orange,'stroke="#fff" stroke-width="2"'));
+  marker+=line(cx,top-5,cx,bottom,orange,1.6,'stroke-dasharray="4 3"')+(cy==null?'':dot(cx,cy,6,orange,'stroke="#fff" stroke-width="2"'));
  }
+  $('selectionMarker').innerHTML=marker;
+ const note=' Šedě čárkovaně jsou odhady nebo mezery v měření.';
+ $('coverage').textContent=$('coverage').textContent.replace(note,'')+(segments.length>1?note:'');
+ $('legend').innerHTML='<span><i></i>'+(year?'Archiv a denní průměry':grouped?'Archiv a měření':'Měření')+(year?' · '+(list.some(isWeek)?list[0].slice(5,7)+'/'+list[0].slice(0,4)+' – '+latest.slice(5,7)+'/'+latest.slice(0,4):'od '+date(list[0])):' · '+date(list[0])+' – '+date(latest))+'</span>'+(showSelection?'<span><i class="orange"></i>'+(values[selected]?'Výběr':'Bez dat')+'</span>':current!==latest?'<span>Mimo graf</span>':'')+'<span class="end">Poslední měření <b>'+fmt(a.at(-1))+' m n. m.</b> · '+latest.slice(11)+'</span>';
+ }
+ chart+='<g id="selectionMarker"></g>';
  chart+='<g id="cursor" visibility="hidden"><line y1="'+top+'" y2="'+bottom+'" stroke="#214749" stroke-dasharray="2 3"/><circle r="5" stroke="white" fill="#143f44" stroke-width="2"/></g>';
  $('chart').setAttribute('viewBox','0 0 '+W+' '+H);
  $('chart').setAttribute('aria-label',names[selected]+', '+long(list[0])+' až '+long(latest)+', poslední hladina '+fmt(a.at(-1))+' m n. m.');
  if(year&&points[0].x>left+140)chart+=text((left+points[0].x)/2,(top+bottom)/2,'Bez měření',13,'#6e8684');
  $('chart').innerHTML=chart;
- const note=' Šedě čárkovaně jsou odhady nebo mezery v měření.';
- $('coverage').textContent=$('coverage').textContent.replace(note,'')+(segments.length>1?note:'');
- $('legend').innerHTML='<span><i></i>'+(year?'Archiv a denní průměry':grouped?'Archiv a měření':'Měření')+(year?' · '+(list.some(isWeek)?list[0].slice(5,7)+'/'+list[0].slice(0,4)+' – '+latest.slice(5,7)+'/'+latest.slice(0,4):'od '+date(list[0])):' · '+date(list[0])+' – '+date(latest))+'</span>'+(showSelection?'<span><i class="orange"></i>'+(values[selected]?'Výběr':'Bez dat')+'</span>':current!==latest?'<span>Mimo graf</span>':'')+'<span class="end">Poslední měření <b>'+fmt(a.at(-1))+' m n. m.</b> · '+latest.slice(11)+'</span>';
+ chartCache={key,data,times,updateSelection};
+ updateSelection();
  document.querySelectorAll('[data-days]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.days===period))
 }
 function hideTip(){hover=-1;$('tip').hidden=true;$('cursor')?.setAttribute('visibility','hidden')}

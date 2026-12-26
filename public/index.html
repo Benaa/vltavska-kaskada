@@ -232,7 +232,7 @@ th:first-child{text-align:left}
 <div class="time"><div class="track"><button id="prev" title="Předchozí záznam" aria-label="Předchozí záznam">‹</button><input id="bar" type="range" min="0" step="1" aria-label="Čas zobrazený v krajině a panelu"><button id="next" title="Další záznam" aria-label="Další záznam">›</button></div><div id="tick"></div></div><button id="last">Nejnovější</button></div>
 <div class="meta"><span id="coverage"></span><span>Velikosti nádrží a výškové stupně jsou orientační.</span><span><a id="report" target="_blank" rel="noopener">ČHMÚ</a> · <a id="source" target="_blank" rel="noopener">Povodí Vltavy</a> · <a id="daily" target="_blank" rel="noopener">Kolik vody</a></span></div></div><footer style="text-align:center;padding:12px 0 22px;color:#456869;font-size:14px"><span id="sync"></span>Kontakt <a href="mailto:mb78@volny.cz">mb78@volny.cz</a></footer></main>
 <dialog id="explain"><button aria-label="Zavřít" onclick="this.parentElement.close()">×</button><h2>Jak číst krajinu</h2>
-<p id="simIntro" hidden>Táhni stavidlo dolů pro větší odtok a nahoru pro menší. Úplně nahoře je odtok nulový, úplně dole je 200 m³/s. Každá nádrž si pamatuje vlastní odtok i dobu změny. Světlá značka ukazuje průměr za 24 hodin. Tlačítko „Vrátit průměry“ obnoví výchozí hodnoty pro celou kaskádu.</p><p>Kliknutím na přehradu vybereš nádrž pro panel a graf. Modrá voda v krajině představuje zaplnění zásobního prostoru. Pod jeho spodní hranicí zůstává další voda.</p>
+<p id="simIntro" hidden>Táhni stavidlo dolů pro větší odtok a nahoru pro menší. Úplně nahoře je odtok nulový, úplně dole je 200 m³/s. Každá nádrž si pamatuje vlastní odtok i dobu změny. Světlá značka ukazuje průměr za 24 hodin. Tlačítko „Vrátit průměry“ obnoví výchozí hodnoty pro celou kaskádu.</p><p>Kliknutím na přehradu vybereš nádrž pro panel a graf. Hladiny všech nádrží používají společné měřítko nadmořské výšky. Přerušované čáry označují meze zásobního prostoru a místy splývají. Bubliny ukazují naplnění zásobního prostoru. V simulaci se výška hladiny odhaduje mezi výchozím měřením a příslušnou mezí.</p>
 <p><b>Roční období</b> se mění automaticky podle zobrazeného data, v simulaci podle data výchozího měření. Krajina se pohybuje stále. Tlačítko ▶ u časové osy spustí záznamy od začátku roční historie. Pauza zastaví jen časovou osu.</p>
 <p><b>Velikost nádrží</b> vychází z délky a kapacity zásobního prostoru podle poslední úplné tabulky PVL. Šířka odpovídá zkrácené délce, hloubka naznačuje velikost zásobního prostoru. Rozdíly jsou zmenšené, aby byly vidět i malé nádrže. Hloubka v kresbě je ilustrační. Pro všechny časy používáme stejné rozměry.</p>
 <p>Svislý ukazatel v panelu měří výšku hladiny mezi úrovní stálého nadržení a horní mezí zásobního prostoru. Podíl výšky se může lišit od podílu objemu, protože nádrž má v různých výškách různou plochu.</p>
@@ -869,13 +869,23 @@ function drawSoil(H){
 }
 function riverLayout(H){
  const {w,depth}=proportions(1440),X=[40];w.forEach(v=>X.push(X.at(-1)+v));
- const base=181+(simActive?42:0);
- const slope=Math.min(...depth.slice(1).map((d,j)=>(H-(j<6?60:16)-base-d)/(j+1)));
- return {w,depth,X,level:i=>base+i*slope};
+ const top=stations[0][4],unit=(H-310)/(top-stations[8][3]);
+ const level=i=>185+(top-stations[i][4])*unit;
+ const surface=(i,alt)=>level(i)+9+(stations[i][4]-alt)*unit;
+ return {w,depth:depth.map(d=>d*.64),X,level,surface};
+}
+// Only the illustration needs an elevation. Interpolate from the initial
+// measurement towards the storage limit reached at 0 or 100 percent.
+function drawnAltitude(i){
+ if(!simActive)return values[i]?.[0];
+ const [alt,,start]=scenario.base[i],pct=values[i][2];
+ const [,,,low,high]=stations[i];
+ if(pct===start)return alt;
+ return pct>start?alt+(high-alt)*(pct-start)/(100-start):alt+(low-alt)*(start-pct)/start;
 }
 const previousWater=Array(9).fill(null);
 function panorama(H,replay=null){
- const {w,depth,X,level}=riverLayout(H);
+ const {w,depth,X,level,surface}=riverLayout(H);
  const s=seasonFor(simActive?new Date(stamp(latest)+step*15*60000).toISOString().slice(0,16):current),palette=theme,colors=palette.fir;
  const snow='<path opacity="var(--snow)" d="M0 -63L-13 -35Q-5 -39 0 -35T13 -35ZM-10 -28L-17 -19L-5 -22L2 -18L10 -22L17 -19L10 -29Q0 -22 -10 -28Z" fill="#ecfaff"/>';
  let z=`<defs><pattern id="missing" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(40)"><rect width="12" height="12" fill="#e2ece4"/><rect width="4" height="12" fill="#c2d5ce"/></pattern>
@@ -909,7 +919,9 @@ function panorama(H,replay=null){
    z+='<path opacity="var(--bloom)" d="M'+tx+' '+(y-5)+'h1m7 -3h1m5 3h1" fill="none" stroke="'+(j%2?'#ffde42':'white')+'" stroke-width="4" stroke-linecap="round"/>';
   }
   z+=landmark(i,x,y,w[i]);
-  const p=replay?100:filling(i),known=p!=null,h=known?(depth[i]-3)*clamp(p/100,0,1):0;
+  const p=replay?100:filling(i),alt=drawnAltitude(i),known=Number.isFinite(alt);
+  const [,,,low,high]=stations[i],upper=surface(i,high),lower=surface(i,low);
+  const h=known?b-clamp(surface(i,alt),y+1,b):0;
   const old=previousWater[i];
   const shift=timer&&known&&old!=null?Math.round((h-old)*100)/100:0;
   previousWater[i]=known?h:null;
@@ -918,12 +930,14 @@ function panorama(H,replay=null){
   z+=`<clipPath id="${clip}"><path d="M${x} ${y}H${right-6}V${b}H${x+w[i]*.32}Q${x+5} ${b-3} ${x} ${y}Z"/></clipPath><g clip-path="url(#${clip})">`+rect(x,y,w[i],depth[i]+1,known?palette.sand:'url(#missing)')+(known?glide+rect(x,b-h,w[i],h+1+Math.max(0,-shift),'url(#water)')+line(x,b-h,right,b-h,'#d7ffff',3):'');
   for(let j=0;j<9;j++){let sx=x+rand()*w[i],sy=b-rand()*h*.9,end=sx+rand()*19;if(known)z+=line(sx,sy,end,sy,'#a8f3ed',1.6,'opacity=".58"')}
   if(simActive&&scenario&&scenario.frames[step].delta[i]){
-   const oldY=b-(depth[i]-3)*scenario.base[i][2]/100;
+   const oldY=surface(i,scenario.base[i][0]);
    z+=line(x,oldY,right-6,oldY,'#fffdf2',2.4,'stroke-dasharray="5 4"');
   }
   z+=known?'</g></g>':'</g>';
   if(!replay&&known&&[0,4,6].includes(i))z+=glide+recreation(i,x,w[i],b-h,h,s,y)+'</g>';
-  z+=line(x,y,right-5,y,'#8a7149',1.7,'stroke-dasharray="5 5"')+`<path d="M${right-14} ${b+1}l6 -${depth[i]+9}h11l5 ${depth[i]+9}Z" fill="#ded6bc" stroke="#61726a" stroke-width="2"/><path d="M${right-7} ${y-7}l-1 ${depth[i]+5}" stroke="#f9f0cf" stroke-width="3"/>`;
+  z+='<g clip-path="url(#'+clip+')">';
+   for(const Y of [upper,lower])z+=line(x+4,Y,right-12,Y,'#173e44',1,'stroke-dasharray="6 4"');
+   z+='</g>'+`<path d="M${right-14} ${b+1}l6 -${depth[i]+9}h11l5 ${depth[i]+9}Z" fill="#ded6bc" stroke="#61726a" stroke-width="2"/><path d="M${right-7} ${y-7}l-1 ${depth[i]+5}" stroke="#f9f0cf" stroke-width="3"/>`;
  }
  z+=rect(0,level(0)-7,41,H-level(0)+7,'#206963')+rect(1480,level(8)-7,40,H-level(8)+7,'#206963')+rect(0,H-16,1520,16,'#1d6463');
 
@@ -933,7 +947,7 @@ function panorama(H,replay=null){
  for(let i=8;i>=0;i--)labels[i]=Math.min(labels[i],i===8?1430:labels[i+1]-156);
  for(let i=0;i<9;i++)labels[i]=Math.max(labels[i],i?labels[i-1]+156:90);
  for(let i=0;i<9;i++){
-  let a=X[i]+w[i]/2,tx=labels[i],y=level(i)-98-(simActive?42:0)-(i%2?7:0),p=replay?null:filling(i);
+  let a=X[i]+w[i]/2,tx=labels[i],y=level(i)-98-(i===1?46:0)-(simActive?(i<2?16:42):0)-(i%2?7:0),p=replay?null:filling(i);
   if(replay){z+=replay.label(i,tx,y,a,level(i),X[i],w[i],depth[i]);continue}
   const delta=simActive&&scenario?scenario.frames[step].delta[i]:0;
   const tone=delta>0?'#006d72':'#974214';
@@ -1060,7 +1074,7 @@ function reading(i){
 
 let simActive=false,scenario=null,step=0;
 function hills(){
- const width=Math.max(1060,river.clientWidth),h=clamp(Math.round((innerHeight-(simActive?480:415))*1520/width),426,550)+(simActive?42:0);
+ const h=620;
  const focus=$('scene').contains(document.activeElement);
  $('scene').innerHTML=panorama(h);
  const instant=simActive?new Date(stamp(latest)+step*15*60000).toISOString().slice(0,16):current;
@@ -1213,7 +1227,7 @@ function draw(){
  $('prev').disabled=idx===0;$('next').disabled=idx===lastIndex;
  const report=isWeek(current),volume=values.every(v=>v?.[2]!=null);
  const total=values.filter(v=>v?.[0]!=null).length;
- $('mode').textContent='Zaplnění zásobního prostoru';
+ $('mode').textContent='Hladiny podle nadmořské výšky · v bublinách naplnění zásobního prostoru';
  const tag=values[selected]?.[4],day=current.slice(0,10);
  const src=tag==='ČHMÚ'?'ČHMÚ':tag==='ISVS'?'ISVS Voda':tag?'RiverData':weekly[day]?'ČHMÚ':archive[day]?.some(v=>v?.[4]==='ISVS')?'ISVS Voda':'RiverData';
  const urls={'ČHMÚ':weekly[day]?.[0]||'https://opendata.chmi.cz/hydrology/product/data/report/','ISVS Voda':'https://voda.gov.cz/?page=akumulace-vod-ve-vodnich-nadrzich','RiverData':'https://riverdata.org/cs/reservoirs/'+(['lipno-i','lipno-ii'][selected]||slugs[selected])};
@@ -1404,7 +1418,7 @@ function syncGates(H){
  });
 }
 function flowDrawing(H){
- const {X,w,level,depth}=riverLayout(H);
+ const {X,w,level,depth,surface}=riverLayout(H);
  const f=scenario.frames[step];
  const preview=step===scenario.frames.length-1;
  let jets='';
@@ -1414,8 +1428,8 @@ function flowDrawing(H){
   const last=i===8,x=X[i+1]+1;
   const beach=$('scene').dataset.season==='Léto'&&[4,6].includes(i+1);
   const destX=last?1514:x+Math.min(54,w[i+1]*(beach ? .13 : .45));
-  const destY=last?level(i)+depth[i]-3:level(i+1)+depth[i+1]-(depth[i+1]-3)*values[i+1][2]/100;
-  const fromY=Math.min(level(i)+depth[i]*.62,destY-16);
+  const destY=last?level(i)+depth[i]-3:surface(i+1,drawnAltitude(i+1));
+  const fromY=Math.min(level(i)+depth[i]*.62,Math.max(level(i)+4,destY-16));
   const width=3+Math.sqrt(q/200)*12;
   const path='M'+x+' '+fromY+' Q'+(destX-8)+' '+(fromY-8)+' '+destX+' '+destY;
   jets+='<g pointer-events="none" fill="none" stroke-linecap="round">'+

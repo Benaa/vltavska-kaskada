@@ -951,6 +951,11 @@ function cascadePie(){
  const turn=2*Math.PI,R=132,point=(a,r)=>[r*Math.cos(a),r*Math.sin(a)];
  let angle=Math.PI/2-Math.PI*(fixed+2*extra)/total;
  const heading='Celá kaskáda';
+ const filled=Math.round(100*used/capacity);
+ const pct=filled+' %';
+ const start=angle+turn*(extra+fixed)/total;
+ const outline='M0 0L'+point(start,R)+'A132 132 0 '+(capacity>total/2?1:0)+' 1 '+point(angle,R)+'Z';
+ const accent='#ffcf54';
  let paths='',labels='';
  for(const [name,n,color] of sectors){
   if(n<=0)continue;
@@ -958,21 +963,30 @@ function cascadePie(){
   const compact=sweep<.88,small=sweep<.46;
   const [x,y]=point(mid,R*(compact?.77:.61));
   const ink=color.startsWith('#f')?'#403522':'white';
-  const description=name+' · '+fmt(n,2)+' mil. m³ · '+fmt(100*n/total,1)+' %';
+  const active=name==='Využito',storageSlice=active||name==='Nevyužito';
+  const description=name+' · '+fmt(n,2)+' mil. m³ · '+(storageSlice?fmt(100*n/capacity,1)+' % zásobního prostoru':fmt(100*n/total,1)+' % celkového objemu');
   paths+='<path d="M0 0L'+point(angle,R)+'A132 132 0 '+(sweep>Math.PI?1:0)+' 1 '+point(end,R)+'Z" fill="'+color+'" stroke="#235854" stroke-width="1.25" data-amount="'+n+'"><title>'+description+'</title></path>';
   const size=compact?12:14;
   const value=fmt(n,0);
   const narrow=sweep<.69&&name!=='Retence';
   const rotate=narrow?'translate('+x+' '+y+') rotate('+(mid*180/Math.PI+(Math.cos(mid)<0?180:0))+')':'translate('+x+' '+y+')';
-  labels+='<g transform="'+rotate+'">'+
+  if(storageSlice){
+   const offset=active?17:12;
+   labels+='<g transform="'+rotate+'">'+
+    text(0,-4-offset,name,size,ink,'middle',600)+
+    text(0,19-offset,value,compact?18:23,ink,'middle',750)+
+    text(0,active?32:29,active?pct:(100-filled)+' %',active?(simActive?23:27):16,active?'#a1f2de':ink,'middle',active?750:600,active?'id="cascadePct"':'id="cascadeFreePct"')+'</g>';
+  }else labels+='<g transform="'+rotate+'">'+
     (small?'':text(0,-4,name,size,ink,'middle',600))+
     text(0,small?5:compact?14:19,value,small?13:compact?18:23,ink,'middle',750)+'</g>';
   angle=end;
  }
- chart.innerHTML='<svg viewBox="-164 -181 328 319" role="img" aria-label="'+heading+', v milionech m³">'+
-  text(0,-160,heading,18,'#fff','middle',700)+
-  text(0,-142,fmt(total,0)+' mil. m³',14,'#dcf6ef','middle',550)+
-  paths+'<g pointer-events="none">'+labels+'</g></svg>';
+ const summary='Zásobní prostor zaplněn na '+pct+' ('+fmt(used,2)+' z '+fmt(capacity,2)+' mil. m³)';
+ chart.innerHTML='<svg viewBox="-164 -190 328 328" role="img" aria-label="'+heading+', '+fmt(total,0)+' mil. m³. '+summary+'">'+
+  text(0,-170,heading,18,'#fff','middle',700)+text(0,-151,fmt(total,0)+' mil. m³',15,'#dcf6ef','middle',550)+
+  paths+'<g pointer-events="none" fill="none" stroke-linejoin="round">'+
+  '<path d="'+outline+'" stroke="#132c3b" stroke-width="8"/>'+
+  '<path d="'+outline+'" stroke="'+accent+'" stroke-width="5"/>'+labels+'</g></svg>';
 }
 function volumeKey(){
  cascadePie();

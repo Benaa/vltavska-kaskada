@@ -37,7 +37,7 @@ dialog{background:var(--cream);color:inherit;max-width:min(94vw,560px);border:0;
 @media(max-width:950px){.period button{padding:5px 7px}.dateblock>div{min-width:138px}#tick button{font-size:11px}}
 @media(max-width:810px){.track button{width:30px;height:30px}#tick{margin-inline:46px}.track{gap:8px}#coverage{flex-basis:100%}.time{margin-top:1px}.controls{padding-block:7px}.cap{gap:6px}.legend{gap:5px 10px}.dateblock>div{min-width:0}}
 @media(max-width:390px){.period button{font-size:12px;padding:5px 6px}.period{gap:0}h2{font-size:16px}#when{font-size:14px}#tick button{font-size:10px}}
-#capacity{color:#286b67;font-size:13px;margin-top:3px}
+#totalVolume,#capacity{color:#286b67;font-size:13px;margin-top:3px}
 .storageHelp{font-size:13px;margin-top:5px;color:#245d5b;line-height:1.45}
 .storageHelp summary{cursor:pointer;font-weight:600;text-decoration:underline;text-underline-offset:3px}
 .storageHelp p{margin:6px 0}
@@ -154,12 +154,27 @@ th:first-child{text-align:left}
 #landHour:empty{display:none}
 @media(max-width:1060px){.landDate{font-size:16px;bottom:10px;left:12px;padding:5px 9px;gap:7px}#landHour{padding-left:7px}}
 @media(max-width:500px){.landDate{font-size:15px;left:8px;bottom:9px}.landDate svg{display:none}}
+</style><style>
+#cascadePie{position:absolute;left:.6%;bottom:10.4%;width:21.58%;text-align:center;color:white}
+#cascadePie svg{display:block;width:100%;overflow:visible}
+#cascadePie path{cursor:help}
+#volumeKey{display:flex;align-items:center;gap:14px 22px;padding:15px 2.5%;color:#214749;background:white;border-bottom:1px solid #d5e3dd;font-size:14px;flex-wrap:wrap;font-variant-numeric:tabular-nums}
+#volumeKey strong{font-size:18px}.volname{display:grid;gap:3px;min-width:120px}
+.volbar{display:flex;height:54px;flex:1;min-width:0;border-radius:8px;overflow:hidden;outline:1px solid #16383c19}
+.volbar button{container-type:inline-size;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:2px;box-sizing:border-box;min-width:0;padding:0;border:0;border-radius:0;font-size:13px;line-height:1.2;font-family:inherit;font-weight:600;white-space:nowrap;overflow:hidden;cursor:pointer}
+.volbar button:focus-visible{outline:2px solid #dd8419;outline-offset:-3px}
+.volbar b{font-size:18px}.volbar .short,#volDetail:empty{display:none}#volDetail{width:100%;text-align:center}
+@container(max-width:135px){.volbar .full{display:none}.volbar .short{display:block;font-size:12px}.volbar b{font-size:15px}}
+@container(max-width:58px){.volbar .short{display:none}.volbar b{font-size:12px}}
+@container(max-width:39px){.volbar b{writing-mode:vertical-rl;font-size:11px}}
+@container(max-width:13px){.volbar b{display:none}}
+@media(max-width:750px){.volname{display:flex;align-items:center;gap:12px}.volbar{min-width:100%}}
 </style></head>
 <body><main>
 <header><div class="title"><div class="brand"><svg aria-hidden="true" width="35" height="24" viewBox="0 0 35 24"><path d="M1 3h10v7h11v7h11M1 10h6v7h10v5h16" fill="none" stroke="#075a64" stroke-width="2.8" stroke-linejoin="round"/></svg></div><div><h1>Vltavská kaskáda</h1><p><span id="mode">Zaplnění zásobního prostoru</span> <span class="mobile">· Posuň krajinu do stran</span></p></div></div>
 <button id="simulate" aria-pressed="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 8h16m-4-4 4 4-4 4M2 17q2.5-3 5 0t5 0 5 0 5 0"/></svg><span>Simulovat odtok</span></button>
 <button id="help" aria-label="Jak číst obrázek a graf"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 11v6M12 6v2"/></svg>Jak to číst?</button></header>
-<div class="riverFrame"><div id="river" aria-label="Krajina s devíti nádržemi"><div id="sceneWrap"><div id="scene"></div><svg id="soil" aria-hidden="true" preserveAspectRatio="none"></svg><div id="gates" hidden></div></div></div>
+<div class="riverFrame"><div id="river" aria-label="Krajina s devíti nádržemi"><div id="sceneWrap"><div id="scene"></div><svg id="soil" aria-hidden="true" preserveAspectRatio="none"></svg><div id="cascadePie"></div><div id="gates" hidden></div></div></div>
 <div class="landDate"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18M8 14h1m3 0h1m3 0h1m-9 3h1m3 0h1"/></svg><time id="landDay"></time><span id="landHour"></span></div>
 <button type="button" id="wormToggle" aria-label="Žížaly" title="Zobrazit žížaly" aria-pressed="false">
 <svg aria-hidden="true" width="29" height="29" viewBox="0 0 32 32" fill="none">
@@ -168,7 +183,7 @@ th:first-child{text-align:left}
 <ellipse cx="23.6" cy="10" rx="4.6" ry="5.1" fill="currentColor"/>
 <circle cx="22" cy="9" r="1" fill="#16383c"/><path d="M20 12q2 1.5 3 0" stroke="#16383c" stroke-linecap="round"/>
 </svg></button></div>
-<section id="simulation" hidden aria-label="Simulace odtoku">
+<div id="volumeKey"></div><section id="simulation" hidden aria-label="Simulace odtoku">
  <div class="simBanner"><strong class="gateHint"><i aria-hidden="true"></i> Táhni po hrázi <span>↑ zavřít</span> <span>↓ otevřít</span></strong><span>Model · <span id="origin"></span> · 1 h mezi nádržemi</span></div>
  <div class="cards simCards">
   <section class="card settings">
@@ -214,7 +229,7 @@ th:first-child{text-align:left}
 </section>
 <div id="measurements"><div class="cards">
 <section class="card"><div class="row"><div class="name"><select id="station" aria-label="Vybrat nádrž"></select><svg viewBox="0 0 16 10" aria-hidden="true"><path d="M2 2l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2"/></svg></div><b id="pct"></b></div>
-<div class="station-meta" id="km"></div><div id="capacity"></div>
+<div class="station-meta" id="km"></div><div id="totalVolume"></div><div id="capacity"></div>
 <details class="storageHelp"><summary>Co je zásobní prostor?</summary>
 <p>Je to část nádrže, kde se voda ukládá na později, třeba pro období sucha. Leží mezi hladinou stálého nadržení a horní mezí vyznačenou níže.</p>
 <p><b>0 %</b> znamená, že je tato zásoba vyčerpaná. Pod ní v nádrži ještě zůstává voda. Při <b>100 %</b> je zásobní prostor plný. Některé nádrže mají nad ním ještě prostor pro zachycení povodně.</p></details>
@@ -230,11 +245,12 @@ th:first-child{text-align:left}
 <div id="legend" class="legend"></div></section></div>
 <div class="controls"><div class="dateblock"><button id="play" aria-label="Přehrát rok"></button><div><span id="timeLabel"></span><b id="when"></b></div></div>
 <div class="time"><div class="track"><button id="prev" title="Předchozí záznam" aria-label="Předchozí záznam">‹</button><input id="bar" type="range" min="0" step="1" aria-label="Čas zobrazený v krajině a panelu"><button id="next" title="Další záznam" aria-label="Další záznam">›</button></div><div id="tick"></div></div><button id="last">Nejnovější</button></div>
-<div class="meta"><span id="coverage"></span><span>Velikosti nádrží a výškové stupně jsou orientační.</span><span><a id="report" target="_blank" rel="noopener">ČHMÚ</a> · <a id="source" target="_blank" rel="noopener">Povodí Vltavy</a> · <a id="daily" target="_blank" rel="noopener">Kolik vody</a></span></div></div><footer style="text-align:center;padding:12px 0 22px;color:#456869;font-size:14px"><span id="sync"></span>Kontakt <a href="mailto:mb78@volny.cz">mb78@volny.cz</a></footer></main>
+<div class="meta"><span id="coverage"></span><span>Velikosti nádrží a výškové stupně jsou orientační.</span><span><a id="report" target="_blank" rel="noopener">ČHMÚ</a> · <a id="source" target="_blank" rel="noopener">Povodí Vltavy</a> · <a id="daily" target="_blank" rel="noopener">Kolik vody</a></span></div></div><footer style="text-align:center;padding:12px 0 22px;color:#456869;font-size:14px"><span id="sync"></span>Kontakt: <a href="mailto:mb78@volny.cz">mb78@volny.cz</a></footer></main>
 <dialog id="explain"><button aria-label="Zavřít" onclick="this.parentElement.close()">×</button><h2>Jak číst krajinu</h2>
-<p id="simIntro" hidden>Táhni stavidlo dolů pro větší odtok a nahoru pro menší. Úplně nahoře je odtok nulový, úplně dole je 200 m³/s. Každá nádrž si pamatuje vlastní odtok i dobu změny. Světlá značka ukazuje průměr za 24 hodin. Tlačítko „Vrátit průměry“ obnoví výchozí hodnoty pro celou kaskádu.</p><p>Kliknutím na přehradu vybereš nádrž pro panel a graf. Hladiny všech nádrží používají společné měřítko nadmořské výšky. Přerušované čáry označují meze zásobního prostoru a místy splývají. Bubliny ukazují naplnění zásobního prostoru. V simulaci se výška hladiny odhaduje mezi výchozím měřením a příslušnou mezí.</p>
+<p id="simIntro" hidden>Táhni stavidlo dolů pro větší odtok a nahoru pro menší. Úplně nahoře je odtok nulový, úplně dole je 200 m³/s. Každá nádrž si pamatuje vlastní odtok i dobu změny. Světlá značka ukazuje průměr za 24 hodin. Tlačítko „Vrátit průměry“ obnoví výchozí hodnoty pro celou kaskádu.</p><p>Kliknutím na přehradu vybereš nádrž pro panel a graf. V měření i simulaci bubliny ukazují naplnění zásobního prostoru. Po kliknutí se pod krajinou zobrazí rozdělení objemu nádrže.</p>
 <p><b>Roční období</b> se mění automaticky podle zobrazeného data, v simulaci podle data výchozího měření. Krajina se pohybuje stále. Tlačítko ▶ u časové osy spustí záznamy od začátku roční historie. Pauza zastaví jen časovou osu.</p>
-<p><b>Velikost nádrží</b> vychází z délky a kapacity zásobního prostoru podle poslední úplné tabulky PVL. Šířka odpovídá zkrácené délce, hloubka naznačuje velikost zásobního prostoru. Rozdíly jsou zmenšené, aby byly vidět i malé nádrže. Hloubka v kresbě je ilustrační. Pro všechny časy používáme stejné rozměry.</p>
+<p><b>Plocha řezu odpovídá celkovému objemu nádrže.</b> Tmavá šedomodrá značí stálé nadržení, modrá využitou zásobu, světlý písek nevyužitou část zásobního prostoru a nejsvětlejší odstín retenci. Kliknutím na část pruhu zobrazíš její popisek. U Lipna I, Orlíku a Slap jsou objemy v pruhu zaokrouhlené na celé miliony m³. Čísla pod krajinou jsou v milionech m³. Výšky i dno jsou schematické. Nadmořskou výšku najdeš v detailu měření.</p>
+<p>Objemy vycházejí ze <a href="https://www.pvl.cz/files/download/vodohospodarske-informace/studie-CVUT/VltavKas_popular_final.pdf#page=7">studie ČVUT</a> a <a href="https://www.pvl.cz/portal/pdp2022/PDP_DVL/II_UZIVANI_VOD/2_TABULKOVA_CAST/DVL_II_1_1d.pdf">údajů Povodí Vltavy</a>. U Štěchovic používáme dostupnou kapacitu pro daný záznam, jinak poslední úplnou. Chybí-li objem, využitou zásobu odhadujeme z procent.</p>
 <p>Svislý ukazatel v panelu měří výšku hladiny mezi úrovní stálého nadržení a horní mezí zásobního prostoru. Podíl výšky se může lišit od podílu objemu, protože nádrž má v různých výškách různou plochu.</p>
 <p>Časová osa je logaritmická. Vlevo jsou starší týdny, vpravo mají větší prostor poslední dny a hodiny. Šipkami vedle posuvníku nebo na klávesnici se posuneš o jeden dostupný záznam. Kliknutím na popisek skočíš k nejbližšímu záznamu. V grafu je nejnovější měření vždy vpravo. Při posunu do minulosti je vybraný čas oranžový. Podrobnost o bodu uvidíš při najetí myší, dotykem nebo šipkami na klávesnici.</p>
 <p><b>Zásobní prostor</b> je část nádrže mezi stálým nadržením a horní mezí zásoby. Voda se tam ukládá pro pozdější využití. I při 0 % zůstává pod zásobním prostorem voda. Některé nádrže mají nad ním ještě prostor pro zachycení povodně.</p>
@@ -532,6 +548,7 @@ th:first-child{text-align:left}
 "2026-11-23":["https://en.chmi.cz/documents/42501/2852249/Tyden4726.pdf/1dacdc9f-514f-fe37-5bdf-b5e3f727973b?t=1795533844725",[721.55,119.252,44],[369.03,9.294,76],[334.89,68.411,18],[262.6,116.577,58]],
 "2026-11-30":["https://www.chmi.cz/documents/42501/2852249/Tyden4826.pdf/dc40b407-6026-3625-03b7-61c21f104237?t=1796134684982",[721.5,117.656,43],[369.23,9.823,81],[334.73,66.001,18],[262.5,115.634,58]],
 "2026-12-08":["https://www.chmi.cz/documents/42501/2852249/Tyden4926.pdf/0109c387-df9f-cb2c-7d49-f600c8f37910?t=1796807164906",[721.44,115.74,46],[369.33,10.087,83],[334.77,66.603,18],[261.64,107.527,54]]},data={"2026-11-16":[[721.25],[560.25],[368.59],[350.69],[334.74],[283.57],[261.86],[218.42],[199.56]],"2026-11-17":[[721.28],[559.7],[368.61],[350.73],[334.76],[283.37],[261.73],[218.84],[199.7]],"2026-11-18":[[721.33],[559.36],[368.75],[350.68],[334.78],[283.21],[261.78],[218.55],[199.68]],"2026-11-19":[[721.38],[558.55],[368.79],[350.72],[334.78],[282.99],[262.01],[218.61],[199.62]],"2026-11-20":[[721.41],[559.64],[368.8],[350.83],[334.79],[283.72],[262.03],[218.54],[199.64]],"2026-11-21":[[721.45],[561.34],[368.88],[350.84],[334.82],[282.99],[262.35],[218.49],[199.63]],"2026-11-22":[[721.5],[560.32],[368.92],[350.83],[334.9],[283.36],[262.49],[218.32],[199.59]],"2026-11-23":[[721.54],[559.17],[369.02],[350.83],[334.94],[283.43],[262.57],[218.43],[199.62]],"2026-11-24":[[721.53],[559.17],[369.07],[350.84],[334.84],[283.59],[262.67],[218.5],[199.6]],"2026-11-25":[[721.52],[560.11],[369.08],[350.83],[334.74],[283.37],[262.86],[218.31],[199.69]],"2026-11-26":[[721.53],[559.24],[369.09],[350.85],[334.75],[283.2],[262.82],[218.36],[199.57]],"2026-11-27":[[721.51],[560.15],[369.09],[350.81],[334.73],[283.16],[262.77],[218.51],[199.74]],"2026-11-28":[[721.5],[561.18],[369.18],[350.83],[334.75],[283.1],[262.74],[218.36],[199.8]],"2026-11-29":[[721.5],[560.88],[369.19],[350.84],[334.78],[283.4],[262.57],[218.36],[199.56]],"2026-11-30":[[721.49],[560.93],[369.22],[350.81],[334.79],[283.21],[262.5],[218.2],[199.6]],"2026-12-01":[[721.47],[561.81],[369.22],[351.02],[334.73],[283.35],[262.42],[218.48],[199.74]],"2026-12-02":[[721.47],[561.31],[369.24],[351.5],[334.73],[283.58],[262.25],[218.42],[199.7]],"2026-12-03":[[721.47],[560.74],[369.21],[351.5],[334.73],[283.49],[262.13],[218.32],[199.65]],"2026-12-04":[[721.45],[561.6],[369.25],[351.53],[334.71],[283.26],[262.05],[218.57],[199.76]],"2026-12-05":[[721.45],[561.73],[369.29],[351.54],[334.71],[283.34],[261.96],[218.65],[199.67]],"2026-12-06":[[721.45],[561.16],[369.3],[351.5],[334.77],[283.29],[261.81],[218.58],[199.59]],"2026-12-07":[[721.44],[561.14],[369.27],[351.49],[334.74],[283.18],[261.67],[218.8],[199.8]],"2026-12-08":[[721.42],[561.35],[369.22],[351.53],[334.7],[283.2],[261.72],[218.69],[199.66]],"2026-12-09":[[721.42],[561.59],[369.29],[351.49],[334.74],[283.24],[261.6],[218.5],[199.6]],"2026-12-09T07:00":[[721.42,null,null,null],[561.46,null,null,null],[369.3,null,null,null],[351.48,null,null,null],[334.75,null,null,null],[283.28,null,null,null],[261.62,null,null,null],[218.54,null,null,null],[199.48,null,null,null]],"2026-12-10":[[721.42],[561.49],[369.34],[351.5],[334.78],[283.21],[261.56],[218.13],[199.64]],"2026-12-10T07:00":[[721.41,null,null,null],[561.66,null,null,null],[369.37,null,null,null],[351.52,null,null,null],[334.77,null,null,null],[283.16,null,null,null],[261.62,null,null,null],[218.17,null,null,null],[199.49,null,null,null]],"2026-12-11":[[721.46],[561.51],[369.3],[351.52],[334.78],[283.34],[261.44],[218.58],[199.76]],"2026-12-11T07:00":[[721.44,null,null,null],[561.3,null,null,null],[369.32,null,null,null],[351.52,null,null,null],[334.79,null,null,null],[283.63,null,null,null],[261.33,null,null,null],[218.76,null,null,null],[199.62,null,null,null]],"2026-12-12":[[721.5],[561.27],[369.39],[351.5],[334.86],[283.19],[261.56],[218.74],[199.68]],"2026-12-12T07:00":[[721.49,null,null,null],[561.29,null,null,null],[369.41,null,null,null],[351.42,null,null,null],[334.84,null,null,null],[283.17,null,null,null],[261.58,null,null,null],[218.77,null,null,null],[199.64,null,null,null]],"2026-12-13":[[721.52],[561],[369.44],[351.51],[334.94],[283.37],[261.62],[218.56],[199.69]],"2026-12-13T07:00":[[721.52,null,null,null],[561.22,null,null,null],[369.48,null,null,null],[351.42,null,null,null],[334.95,null,null,null],[283.26,null,null,null],[261.6,null,null,null],[218.59,null,null,null],[199.64,null,null,null]],"2026-12-14":[[721.54],[560.4],[369.22],[351.53],[334.86],[283.55],[261.91],[218.49],[199.62]],"2026-12-14T07:00":[[721.54,null,null,null],[560.1,null,null,null],[369.44,null,null,null],[351.49,null,null,null],[334.95,null,null,null],[283.66,null,null,null],[261.75,null,null,null],[218.45,null,null,null],[199.51,null,null,null]],"2026-12-14T09:00":[[null,118.61,46.88,134.39],[null,0.52,35.75,0.93],[null,10.17,83.63,1.99],[null,1.39,80.07,0.34],[null,68.71,20.03,274.37],[null,3.3,70.92,1.35],[null,108.62,54.18,91.88],[null,3.32,78.95,0.89],[null,0.94,37.21,1.58]],"2026-12-14T10:00":[[null,118.93,47.01,134.06],[null,0.54,37.16,0.91],[null,10.05,82.71,2.1],[null,1.38,79.5,0.35],[null,68.71,20.03,274.37],[null,3.27,70.19,1.39],[null,108.6,54.16,91.9],[null,3.32,78.96,0.89],[null,0.88,34.96,1.64]],"2026-12-14T11:00":[[721.54],[560.17],[369.27],[351.58],[334.92],[283.81],[261.78],[218.46],[199.44]],"2026-12-14T12:00":[[721.55,119.25,47.13,133.74],[560.11,0.51,35.24,0.93],[369.23,9.83,80.83,2.33],[351.57,1.36,78.49,0.37],[334.9,68.56,19.98,274.52],[283.82,3.14,67.51,1.51],[261.78,108.85,54.29,91.65],[218.45,3.3,78.45,0.91],[199.43,0.83,32.95,1.69]],"2026-12-14T13:00":[[721.54,null,null,null],[560.06,null,null,null],[369.19,null,null,null],[351.57,null,null,null],[334.9,null,null,null],[284.01,null,null,null],[261.8,null,null,null],[218.44,null,null,null],[199.42,null,null,null]],"2026-12-14T14:00":[[721.55,null,null,null],[560.01,null,null,null],[369.14,null,null,null],[351.57,null,null,null],[334.87,null,null,null],[283.6,null,null,null],[261.82,null,null,null],[218.45,null,null,null],[199.4,null,null,null]],"2026-12-14T15:00":[[721.54,null,null,null],[559.95,null,null,null],[369.09,null,null,null],[351.62,null,null,null],[334.89,null,null,null],[283.39,null,null,null],[261.87,null,null,null],[218.46,null,null,null],[199.38,null,null,null]],"2026-12-14T16:00":[[721.55,null,null,null],[559.89,null,null,null],[369.03,null,null,null],[351.63,null,null,null],[334.9,null,null,null],[282.86,null,null,null],[261.92,null,null,null],[218.36,null,null,null],[199.39,null,null,null]],"2026-12-14T17:00":[[721.53,null,null,null],[560.35,null,null,null],[369,null,null,null],[351.56,null,null,null],[334.8,null,null,null],[283.18,null,null,null],[262.03,null,null,null],[218.65,null,null,null],[199.5,null,null,null]],"2026-12-14T18:00":[[721.56,null,null,null],[561.04,null,null,null],[368.98,null,null,null],[351.52,null,null,null],[334.71,null,null,null],[283.35,null,null,null],[262.02,null,null,null],[218.84,null,null,null],[199.63,null,null,null]],"2026-12-14T19:00":[[721.52,null,null,null],[561.05,null,null,null],[368.98,null,null,null],[351.47,null,null,null],[334.72,null,null,null],[283.43,null,null,null],[262.17,null,null,null],[218.69,null,null,null],[199.78,null,null,null]],"2026-12-14T20:00":[[721.56,119.57,47.26,133.43],[561,0.78,54.19,0.66],[368.98,9.15,75.27,3.01],[351.47,1.32,76.32,0.41],[334.69,65.4,19.06,277.68],[283.37,2.3,49.49,2.35],[262.26,113.38,56.55,87.12],[218.56,3.41,81.1,0.8],[199.9,2.02,80.24,0.5]],"2026-12-14T21:00":[[721.53,null,null,null],[560.96,null,null,null],[368.98,null,null,null],[351.49,null,null,null],[334.72,null,null,null],[283.27,null,null,null],[262.23,null,null,null],[218.43,null,null,null],[199.95,null,null,null]],"2026-12-14T22:00":[[721.55,119.25,47.13,133.74],[560.92,0.75,52.28,0.69],[368.99,9.18,75.49,2.98],[351.5,1.33,76.99,0.4],[334.74,66.15,19.28,276.93],[283.31,2.19,47.13,2.46],[262.3,113.71,56.71,86.79],[218.38,3.24,76.97,0.97],[199.95,2.13,84.54,0.39]],"2026-12-14T23:00":[[721.53,null,null,null],[561.21,null,null,null],[369.01,null,null,null],[351.5,null,null,null],[334.75,null,null,null],[283.33,null,null,null],[262.33,null,null,null],[218.36,null,null,null],[199.94,null,null,null]],"2026-12-15T00:00":[[721.55,null,null,null],[561.24,null,null,null],[369.02,null,null,null],[351.49,null,null,null],[334.77,null,null,null],[283.27,null,null,null],[262.29,null,null,null],[218.35,null,null,null],[199.91,null,null,null]],"2026-12-15T01:00":[[721.53,118.61,46.88,134.38],[561.2,0.85,58.94,0.59],[369.03,9.29,76.46,2.86],[351.49,1.33,76.65,0.4],[334.78,66.68,19.44,276.4],[283.3,2.18,46.81,2.47],[262.33,114.05,56.88,86.45],[218.36,3.22,76.57,0.99],[199.86,1.91,75.79,0.61]],"2026-12-15T02:00":[[721.56,null,null,null],[561.16,null,null,null],[369.05,null,null,null],[351.48,null,null,null],[334.79,null,null,null],[283.31,null,null,null],[262.32,null,null,null],[218.38,null,null,null],[199.8,null,null,null]],"2026-12-15T03:00":[[721.54,null,null,null],[561.12,null,null,null],[369.07,null,null,null],[351.47,null,null,null],[334.79,null,null,null],[283.3,null,null,null],[262.32,null,null,null],[218.39,null,null,null],[199.76,null,null,null]],"2026-12-15T04:00":[[721.56,119.57,47.26,133.43],[561.08,0.81,56.09,0.63],[369.08,9.43,77.59,2.72],[351.47,1.32,76.29,0.41],[334.81,67.21,19.59,275.87],[283.29,2.16,46.33,2.5],[262.35,114.19,56.95,86.31],[218.38,3.24,76.91,0.97],[199.72,1.55,61.48,0.97]],"2026-12-15T05:00":[[721.54,null,null,null],[561.04,null,null,null],[369.1,null,null,null],[351.46,null,null,null],[334.82,null,null,null],[283.32,null,null,null],[262.33,null,null,null],[218.36,null,null,null],[199.67,null,null,null]],"2026-12-15T06:00":[[721.56,119.57,47.26,133.43],[561,0.78,54.19,0.66],[369.13,9.55,78.53,2.61],[351.46,1.32,76.1,0.41],[334.82,67.36,19.63,275.72],[283.32,2.2,47.3,2.45],[262.34,114.11,56.91,86.39],[218.36,3.22,76.41,0.99],[199.62,1.27,50.5,1.25]],"2026-12-15T07:00":[[721.55,119.25,47.13,133.74],[560.96,0.77,53.23,0.67],[369.14,9.57,78.75,2.58],[351.45,1.31,75.99,0.42],[334.84,67.66,19.72,275.42],[283.31,2.18,46.89,2.47],[262.35,114.21,56.96,86.29],[218.37,3.23,76.78,0.98],[199.61,1.24,49.22,1.28]],"2026-12-15T08:00":[[721.56,119.57,47.26,133.43],[560.93,0.76,52.52,0.68],[369.14,9.57,78.75,2.58],[351.45,1.31,75.81,0.42],[334.84,67.66,19.72,275.42],[283.22,2.02,43.45,2.63],[262.33,114.06,56.89,86.44],[218.37,3.23,76.76,0.98],[199.61,1.25,49.54,1.27]],"2026-12-15T09:00":[[721.55,119.25,47.13,133.74],[560.89,0.74,51.57,0.7],[369.14,9.57,78.75,2.58],[351.46,1.32,76.2,0.41],[334.85,67.81,19.76,275.27],[283.15,1.89,40.68,2.76],[262.36,114.28,57,86.22],[218.38,3.23,76.85,0.97],[199.6,1.22,48.44,1.3]],"2026-12-15T10:00":[[721.56,119.68,47.31,133.31],[561.03,0.79,54.78,0.65],[369.12,9.54,78.51,2.61],[351.53,1.34,77.51,0.39],[334.86,67.96,19.81,275.12],[283.07,1.74,37.36,2.91],[262.35,114.18,56.95,86.32],[218.36,3.21,76.4,0.99],[199.58,1.17,46.47,1.35]],"2026-12-15T11:00":[[721.55,119.36,47.18,133.63],[561.21,0.85,59.18,0.59],[369.12,9.54,78.51,2.61],[351.58,1.36,78.7,0.37],[334.87,68.11,19.85,274.97],[282.96,1.54,33.08,3.11],[262.35,114.23,56.97,86.27],[218.35,3.21,76.34,1],[199.57,1.15,45.48,1.38]],"2026-12-15T12:00":[[721.56,119.68,47.31,133.31],[561.38,0.91,63.23,0.53],[369.12,9.54,78.51,2.61],[351.63,1.38,79.65,0.35],[334.88,68.26,19.9,274.82],[282.88,1.39,29.85,3.26],[262.38,114.54,57.13,85.96],[218.34,3.21,76.16,1],[199.55,1.11,44.13,1.41]],"2026-12-15T13:00":[[721.55,119.25,47.13,133.74],[561.5,0.95,65.96,0.49],[369.12,9.54,78.51,2.61],[351.67,1.39,80.46,0.34],[334.89,68.41,19.94,274.67],[282.79,1.24,26.62,3.41],[262.39,114.6,57.16,85.9],[218.35,3.21,76.19,1],[199.54,1.09,43.21,1.43]]},stations=[["Lipno 1","VLL1",1,716.1,724.9],["Lipno 2","VLL2",1,557.6,562.7],["Hněvkovice","VLHN",1,364.6,370.1],["Kořensko","VLKO",1,347.8,352.6],["Orlík","VLOR",2,329.6,349.9],["Kamýk","VLKA",2,282.1,284.6],["Slapy","VLSL",2,246.6,270.6],["Štěchovice","VLST",2,215.8,219.4],["Vrané","VLVE",2,199.1,200.1]];
+const totalVolume=[309.501,1.664,21.095,2.8,716.5,12.976,269.3,10.444,11.101];
 const sync=document.getElementById('sync');
 async function getMeasurements(){
  const response=await fetch('data.json',{cache:'no-store',signal:AbortSignal.timeout(8000)});
@@ -867,25 +884,117 @@ function drawSoil(H){
  cancelAnimationFrame(soilFrame);
  paintSoil();
 }
-function riverLayout(H){
- const {w,depth}=proportions(1440),X=[40];w.forEach(v=>X.push(X.at(-1)+v));
- const top=stations[0][4],unit=(H-310)/(top-stations[8][3]);
- const level=i=>185+(top-stations[i][4])*unit;
- const surface=(i,alt)=>level(i)+9+(stations[i][4]-alt)*unit;
- return {w,depth:depth.map(d=>d*.64),X,level,surface};
+// Volumes in million m³. ČVUT table 1.1 with the revised Orlík storage
+// from PDP DVL II.1.1d. Use the reported operating capacity at Štěchovice.
+const storage=[252.991,1.442,12.155,1.730,343.078,4.652,200.5,3.344,2.523];
+const reserve=[33.156,0,0,0,93.422,0,0,0,0];
+function parts(i){
+ const row=values[i]||[],p=filling(i);
+ const capacity=i===7?(Number.isFinite(row[1]+row[3])&&row[1]+row[3]>0?
+  row[1]+row[3]:displayedCapacity(i)):storage[i];
+ const fixed=totalVolume[i]-capacity-reserve[i];
+ const measured=Number.isFinite(row[1])&&Number.isFinite(row[3])&&Math.abs(row[1]+row[3]-capacity)<.011;
+ const used=clamp(measured?row[1]:capacity*(p??0)/100,0,capacity);
+ return {fixed,used,free:capacity-used,extra:reserve[i],capacity,known:p!=null};
 }
-// Only the illustration needs an elevation. Interpolate from the initial
-// measurement towards the storage limit reached at 0 or 100 percent.
-function drawnAltitude(i){
- if(!simActive)return values[i]?.[0];
- const [alt,,start]=scenario.base[i],pct=values[i][2];
- const [,,,low,high]=stations[i];
- if(pct===start)return alt;
- return pct>start?alt+(high-alt)*(pct-start)/(100-start):alt+(low-alt)*(start-pct)/start;
+function riverLayout(H){
+ const w=[262,37,120,44,380,95,276,106,120],X=[40];
+ w.forEach(v=>X.push(X.at(-1)+v));
+ const level=i=>[185,274,350,375,398,510,535,620,640][i];
+ // A flat shelf and a quadratic shoreline. Integrate the width at
+ // relative height t from the bed. The full area is 74 SVG units per million m³.
+ const shelf=totalVolume.map((v,i)=>.12+.34*(1-(storage[i]+reserve[i])/v));
+ const integral=(i,t)=>shelf[i]*t+(1-shelf[i])*2/3*t**1.5;
+ const depth=w.map((width,i)=>9+74*totalVolume[i]/((width-12)*integral(i,1)));
+ const surface=(i,volume)=>{
+  const area=integral(i,1)*volume/totalVolume[i];
+  let lo=0,hi=1;
+  for(let n=0;n<40;n++){
+   const mid=(lo+hi)/2;
+   if(integral(i,mid)<area)lo=mid;else hi=mid;
+  }
+  return level(i)+depth[i]-(depth[i]-9)*(lo+hi)/2;
+ };
+ const shore=(i,Y)=>X[i]+(w[i]-12)*(1-shelf[i])*(1-Math.sqrt(clamp((level(i)+depth[i]-Y)/(depth[i]-9),0,1)));
+ return {w,X,depth,level,surface,shore,shelf};
+}
+// Equal positive and negative lobes preserve the area on each side.
+function ripple(start,end,y,amplitude,above,below,highlight=false){
+ const length=end-start;
+ if(length<8||amplitude<.01)return '';
+ const n=Math.max(1,Math.round(length/26)),step=length/(n*4);
+ const wave='M'+start+' '+y+(' q'+step+' '+(-2*amplitude)+' '+2*step+' 0 t'+2*step+' 0').repeat(n);
+ const band=(dy,color)=>'<path d="'+wave+' v'+dy+' H'+start+' Z" fill="'+color+'"/>';
+ return band(-amplitude-.25,above)+band(amplitude+.25,below)+
+  (highlight?'<path d="'+wave+'" fill="none" stroke="#c6efff" stroke-width="'+Math.min(1.3,amplitude)+'"/>':'');
+}
+function cascadePie(){
+ const rows=totalVolume.map((_,i)=>parts(i));
+ const sum=key=>rows.reduce((s,row)=>s+row[key],0);
+ const total=totalVolume.reduce((a,b)=>a+b,0);
+ const chart=$('cascadePie');
+ if(rows.some(row=>!row.known)){
+  chart.innerHTML='<span>Neúplné údaje pro kaskádu</span>';
+  return;
+ }
+ const est=!simActive&&rows.some((_,i)=>interpolated(i)||values[i]?.[1]==null);
+ // Keep a single reference split across seasons without changing total water.
+ const extra=sum('extra');
+ const capacity=storage.reduce((s,v,i)=>s+(i===7?capacities[i]:v),0);
+ const fixed=total-extra-capacity;
+ const used=clamp(sum('fixed')+sum('used')-fixed,0,capacity);
+ const sectors=[
+  ['Retence',extra,'#fff6e3'],
+  ['Stálé nadržení',fixed,'#111d32'],
+  ['Využito',used,'#1269db'],
+  ['Nevyužito',capacity-used,'#f5dfb4']
+ ];
+ const turn=2*Math.PI,R=132,point=(a,r)=>[r*Math.cos(a),r*Math.sin(a)];
+ let angle=Math.PI/2-Math.PI*(fixed+2*extra)/total;
+ const heading='Celá kaskáda'+(est?' · odhad':'');
+ let paths='',labels='';
+ for(const [name,n,color] of sectors){
+  if(n<=0)continue;
+  const sweep=turn*n/total,end=angle+sweep,mid=angle+sweep/2;
+  const compact=sweep<.88,small=sweep<.46;
+  const [x,y]=point(mid,R*(compact?.77:.61));
+  const ink=color.startsWith('#f')?'#403522':'white';
+  const description=name+' · '+fmt(n,2)+' mil. m³ · '+fmt(100*n/total,1)+' %';
+  paths+='<path d="M0 0L'+point(angle,R)+'A132 132 0 '+(sweep>Math.PI?1:0)+' 1 '+point(end,R)+'Z" fill="'+color+'" stroke="#235854" stroke-width="1.25" data-amount="'+n+'"><title>'+description+'</title></path>';
+  const size=compact?12:14;
+  const value=fmt(n,0);
+  const narrow=sweep<.69&&name!=='Retence';
+  const rotate=narrow?'translate('+x+' '+y+') rotate('+(mid*180/Math.PI+(Math.cos(mid)<0?180:0))+')':'translate('+x+' '+y+')';
+  labels+='<g transform="'+rotate+'">'+
+    (small?'':text(0,-4,name,size,ink,'middle',600))+
+    text(0,small?5:compact?14:19,value,small?13:compact?18:23,ink,'middle',750)+'</g>';
+  angle=end;
+ }
+ chart.innerHTML='<svg viewBox="-164 -181 328 319" role="img" aria-label="'+heading+', v milionech m³">'+
+  text(0,-160,heading,18,'#fff','middle',700)+
+  text(0,-142,fmt(total,0)+' mil. m³',14,'#dcf6ef','middle',550)+
+  paths+'<g pointer-events="none">'+labels+'</g></svg>';
+}
+function volumeKey(){
+ cascadePie();
+ const i=selected,{fixed,used,free,extra,known}=parts(i);
+ const items=[['Stálé nadržení','Stálé',fixed,'#111d32'],['Využitá zásoba','Využito',used,'#1269db'],['Nevyužitá zásoba','Volno',free,'#f5dfb4'],['Retence','Retence',extra,'#fff6e3']];
+ const amount=n=>totalVolume[i]>=100?(n>0&&n<.5?'&lt;1':fmt(n,0)):fmt(n,3).replace(/0{1,2}$/,'');
+ $('volumeKey').innerHTML='<div class="volname"><strong>'+names[i]+'</strong><span>'+amount(totalVolume[i])+' mil. m³</span></div>'+
+ '<div class="volbar">'+items.map(([label,short,n,c],j)=>{
+  if(n<=0)return '';
+  const value=!known&&(j===1||j===2)?'—':amount(n);
+  const detail=label+' · '+value+' mil. m³';
+  return '<button type="button" aria-label="'+detail+'" title="'+detail+'" style="width:'+100*n/totalVolume[i]+'%;background:'+c+';color:'+(j<2?'white':'#483718')+'"><span class="full">'+label+'</span><span class="short">'+short+'</span><b>'+value+'</b></button>';
+ }).join('')+'</div><output id="volDetail"></output>';
+ $('volumeKey').onclick=e=>{
+  const item=e.target.closest('.volbar button');
+  $('volDetail').textContent=item&&$('volDetail').textContent!==item.title?item.title:'';
+ };
 }
 const previousWater=Array(9).fill(null);
 function panorama(H,replay=null){
- const {w,depth,X,level,surface}=riverLayout(H);
+ const {w,depth,X,level,surface,shore,shelf}=riverLayout(H);
  const s=seasonFor(simActive?new Date(stamp(latest)+step*15*60000).toISOString().slice(0,16):current),palette=theme,colors=palette.fir;
  const snow='<path opacity="var(--snow)" d="M0 -63L-13 -35Q-5 -39 0 -35T13 -35ZM-10 -28L-17 -19L-5 -22L2 -18L10 -22L17 -19L10 -29Q0 -22 -10 -28Z" fill="#ecfaff"/>';
  let z=`<defs><pattern id="missing" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(40)"><rect width="12" height="12" fill="#e2ece4"/><rect width="4" height="12" fill="#c2d5ce"/></pattern>
@@ -896,7 +1005,7 @@ function panorama(H,replay=null){
  ${seasonalDefs()}
  <g id="cloud"><path fill="#fffdf4" opacity=".88" d="M-62 0Q-53 -18 -29 -14C-12 -47 22 -41 29 -15Q58 -21 71 0Z"/></g>
  </defs><g transform="scale(1 ${H/590})">`+rect(0,0,1520,590,'url(#sky)')+`
- <circle cx="1195" cy="106" r="77" fill="#fff6c4" opacity=".35"/><circle cx="1195" cy="106" r="56" fill="${palette.sun}"/>
+ <g transform="translate(0 106) scale(1 ${590/H}) translate(0 -106)"><circle cx="1195" cy="106" r="77" fill="#fff6c4" opacity=".35"/><circle cx="1195" cy="106" r="56" fill="${palette.sun}"/></g>
  <g fill="none" stroke="#457179" stroke-width="2.5" stroke-linecap="round"><path d="M925 58q7 -3 13 5 5 -10 14 -8m19 -13q6 -3 10 4 5 -8 12 -7m-13 39q6 -3 10 4 5 -8 12 -7"/></g>
  <use href="#cloud" x="170" y="52"/><use href="#cloud" x="761" y="75"/><use href="#cloud" x="1342" y="100"/>
  <path fill="${palette.hills[0]}" d="M0 111L99 89 152 119 231 102 329 35 534 165 660 98 812 179 967 92 1035 115 1087 93 1247 218 1436 101 1520 154V560H0Z"/>
@@ -919,25 +1028,27 @@ function panorama(H,replay=null){
    z+='<path opacity="var(--bloom)" d="M'+tx+' '+(y-5)+'h1m7 -3h1m5 3h1" fill="none" stroke="'+(j%2?'#ffde42':'white')+'" stroke-width="4" stroke-linecap="round"/>';
   }
   z+=landmark(i,x,y,w[i]);
-  const p=replay?100:filling(i),alt=drawnAltitude(i),known=Number.isFinite(alt);
-  const [,,,low,high]=stations[i],upper=surface(i,high),lower=surface(i,low);
-  const h=known?b-clamp(surface(i,alt),y+1,b):0;
-  const old=previousWater[i];
+  const {fixed,used,free,extra,known}=parts(i);
+  const upper=y+9,limit=surface(i,totalVolume[i]-extra),lower=surface(i,fixed);
+  const h=b-surface(i,fixed+used),toe=x+(w[i]-12)*(1-shelf[i]);
+    const old=previousWater[i];
   const shift=timer&&known&&old!=null?Math.round((h-old)*100)/100:0;
   previousWater[i]=known?h:null;
   const glide=replay?'<g id="surface'+i+'">':shift?'<g class="glide" style="--lift:'+shift+'px">':'<g>';
   const clip='basin'+i;
-  z+=`<clipPath id="${clip}"><path d="M${x} ${y}H${right-6}V${b}H${x+w[i]*.32}Q${x+5} ${b-3} ${x} ${y}Z"/></clipPath><g clip-path="url(#${clip})">`+rect(x,y,w[i],depth[i]+1,known?palette.sand:'url(#missing)')+(known?glide+rect(x,b-h,w[i],h+1+Math.max(0,-shift),'url(#water)')+line(x,b-h,right,b-h,'#d7ffff',3):'');
-  for(let j=0;j<9;j++){let sx=x+rand()*w[i],sy=b-rand()*h*.9,end=sx+rand()*19;if(known)z+=line(sx,sy,end,sy,'#a8f3ed',1.6,'opacity=".58"')}
+  z+=`<clipPath id="${clip}"><path d="M${x} ${upper}H${right-12}V${b}H${toe}Q${(x+toe)/2} ${b} ${x} ${upper}Z"/></clipPath><g clip-path="url(#${clip})">`+rect(x,y,w[i],depth[i]+1,known?'#f5dfb4':'url(#missing)')+(known?rect(x,upper,w[i],limit-upper,'#fff6e3')+glide+rect(x,b-h,w[i],h+1+Math.max(0,-shift),'#1269db')+ripple(shore(i,Math.min(b,b-h+2.3))+1,right-12,b-h,Math.min(1.8,(lower-b+h)*.4,(b-h-limit)*.4),'#f5dfb4','#1269db',true):'');
+  for(let j=0;j<9;j++){let sx=x+rand()*w[i],sy=b-rand()*h*.9,end=sx+rand()*19;if(known&&depth[i]>40)z+=line(sx,sy,end,sy,'#a8f3ed',1.6,'opacity=".58"')}
   if(simActive&&scenario&&scenario.frames[step].delta[i]){
-   const oldY=surface(i,scenario.base[i][0]);
+   const oldY=surface(i,fixed+scenario.base[i][1]);
    z+=line(x,oldY,right-6,oldY,'#fffdf2',2.4,'stroke-dasharray="5 4"');
   }
   z+=known?'</g></g>':'</g>';
-  if(!replay&&known&&[0,4,6].includes(i))z+=glide+recreation(i,x,w[i],b-h,h,s,y)+'</g>';
+  if(!replay&&known&&[0,4,6].includes(i))z+=glide+recreation(i,shore(i,b-h),right-shore(i,b-h),b-h,h,s,y)+'</g>';
   z+='<g clip-path="url(#'+clip+')">';
-   for(const Y of [upper,lower])z+=line(x+4,Y,right-12,Y,'#173e44',1,'stroke-dasharray="6 4"');
-   z+='</g>'+`<path d="M${right-14} ${b+1}l6 -${depth[i]+9}h11l5 ${depth[i]+9}Z" fill="#ded6bc" stroke="#61726a" stroke-width="2"/><path d="M${right-7} ${y-7}l-1 ${depth[i]+5}" stroke="#f9f0cf" stroke-width="3"/>`;
+   if(known){
+    z+=rect(x,lower,w[i],b-lower,'#111d32');
+   }
+   z+='</g>'+`<path d="M${right-11} ${b+1}v-${depth[i]+9}h10l2 ${depth[i]+9}Z" fill="#ded6bc" stroke="#61726a" stroke-width="2"/><path d="M${right-7} ${y-7}l-1 ${depth[i]+5}" stroke="#f9f0cf" stroke-width="3"/>`;
  }
  z+=rect(0,level(0)-7,41,H-level(0)+7,'#206963')+rect(1480,level(8)-7,40,H-level(8)+7,'#206963')+rect(0,H-16,1520,16,'#1d6463');
 
@@ -947,11 +1058,11 @@ function panorama(H,replay=null){
  for(let i=8;i>=0;i--)labels[i]=Math.min(labels[i],i===8?1430:labels[i+1]-156);
  for(let i=0;i<9;i++)labels[i]=Math.max(labels[i],i?labels[i-1]+156:90);
  for(let i=0;i<9;i++){
-  let a=X[i]+w[i]/2,tx=labels[i],y=level(i)-98-(i===1?46:0)-(simActive?(i<2?16:42):0)-(i%2?7:0),p=replay?null:filling(i);
+  let a=X[i]+w[i]/2,tx=i===0?a:i===1?340:simActive?494+(i-2)*152+([5,7].includes(i)?4:0):([432,588,744,924][i-2]??labels[i]+(i===7?16:0)),y=level(i)-98-(i===0?0:i===1?85:i===2?(simActive?104:51):i===5?72:i===7?49:30)-(simActive?(i<2?16:42):0)-(i%2?7:0),p=replay?null:filling(i);
   if(replay){z+=replay.label(i,tx,y,a,level(i),X[i],w[i],depth[i]);continue}
   const delta=simActive&&scenario?scenario.frames[step].delta[i]:0;
   const tone=delta>0?'#006d72':'#974214';
-  z+=line(tx,y+21,a,level(i)-5,'#30574c',1.6)+`<circle cx="${a}" cy="${level(i)-6}" r="4" fill="#fff7d9" stroke="#30574c" stroke-width="2"/>`+pick(i,rect(tx-73,y-39,146,69,selected===i?'#133e43':delta>0?'#dcfff1':'#fffdf2',13,'class="edge" stroke="#214b4c" stroke-width="1.25"')+text(tx,y-14,names[i],18,i===selected?'#fff':'#153d43','middle',650)+text(tx,y+17,reading(i),simActive?23:p!=null?27:21,i===selected?'#a1f2de':'#007778','middle',750))+rect(X[i],level(i)-5,w[i],depth[i]+6,'transparent',0,'class="pick" data-i="'+i+'" aria-hidden="true"');
+  z+=line(tx,y+21,a,level(i)-5,'#30574c',1.6)+`<circle cx="${a}" cy="${level(i)-6}" r="4" fill="#fff7d9" stroke="#30574c" stroke-width="2"/>`+pick(i,rect(tx-73,y-39,146,69,selected===i?'#133e43':delta>0?'#dcfff1':'#fffdf2',13,'class="edge" stroke="#214b4c" stroke-width="1.25"')+text(tx,y-14,names[i],18,i===selected?'#fff':'#153d43','middle',650)+text(tx,y+17,reading(i),simActive?23:p!=null?27:21,i===selected?'#a1f2de':'#007778','middle',750))+rect(X[i],level(i)-5,w[i],Math.max(depth[i]+6,42),'transparent',0,'class="pick" data-i="'+i+'" aria-hidden="true"');
   if(simActive){
    const rate=rates[i],focus=i===selected,changed=rate!==reference[i];
    z+='<g pointer-events="none">'+rect(tx-65,y+33,130,31,focus?'#ffce61':changed?'#ffecb4':'#e9f8f2',11)+text(tx,y+55,simReading(rate)+' m³/s',18,'#153e41','middle',700)+'</g>';
@@ -1074,9 +1185,9 @@ function reading(i){
 
 let simActive=false,scenario=null,step=0;
 function hills(){
- const h=620;
+ const h=740;
  const focus=$('scene').contains(document.activeElement);
- $('scene').innerHTML=panorama(h);
+ $('scene').innerHTML=panorama(h);volumeKey();
  const instant=simActive?new Date(stamp(latest)+step*15*60000).toISOString().slice(0,16):current;
  $('landDay').dateTime=instant.slice(0,10);
  $('landDay').textContent=long(instant.slice(0,10));
@@ -1093,6 +1204,7 @@ function panel(){
  $('pct').classList.toggle('empty',filling(selected)==null);
  $('fill').hidden=h==null;$('fill').parentElement.classList.toggle('empty',h==null);
  $('pct').title=estimated(selected)?'Orientační zaplnění podle naměřené hladiny':u==null?'Chybí údaj o objemu':'Zásoba '+fmt(u)+' mil. m³'+(f==null?'':', volný prostor '+fmt(f)+' mil. m³');
+ $('totalVolume').textContent='Celkový objem '+fmt(totalVolume[selected],3)+' mil. m³';
  $('capacity').textContent='Zásobní prostor '+fmt(displayedCapacity(selected),values[selected]?.[4]==='ISVS'?3:2)+' mil. m³';
  $('km').textContent='Říční km '+fmt(km[selected],3)+'  ·  délka '+fmt(lengthKm[selected],selected===3?3:lengthKm[selected]%1?2:0)+' km';
  $('fill').style.height=clamp(((h??min)-min)/(max-min)*100,0,100)+'%';
@@ -1227,7 +1339,7 @@ function draw(){
  $('prev').disabled=idx===0;$('next').disabled=idx===lastIndex;
  const report=isWeek(current),volume=values.every(v=>v?.[2]!=null);
  const total=values.filter(v=>v?.[0]!=null).length;
- $('mode').textContent='Hladiny podle nadmořské výšky · v bublinách naplnění zásobního prostoru';
+ $('mode').textContent='V bublinách je naplnění zásobního prostoru';
  const tag=values[selected]?.[4],day=current.slice(0,10);
  const src=tag==='ČHMÚ'?'ČHMÚ':tag==='ISVS'?'ISVS Voda':tag?'RiverData':weekly[day]?'ČHMÚ':archive[day]?.some(v=>v?.[4]==='ISVS')?'ISVS Voda':'RiverData';
  const urls={'ČHMÚ':weekly[day]?.[0]||'https://opendata.chmi.cz/hydrology/product/data/report/','ISVS Voda':'https://voda.gov.cz/?page=akumulace-vod-ve-vodnich-nadrzich','RiverData':'https://riverdata.org/cs/reservoirs/'+(['lipno-i','lipno-ii'][selected]||slugs[selected])};
@@ -1409,8 +1521,8 @@ function syncGates(H){
   wrap.classList.toggle('edited',value!==reference[i]);
   wrap.style.setProperty('--normal',reference[i]/2+'%');
   wrap.style.left=(X[i+1]-3)/1520*100+'%';
-  wrap.style.top=(level(i)+3)/H*100+'%';
-  wrap.style.height=(depth[i]-10)/H*100+'%';
+  wrap.style.top=(level(i)+3-Math.max(0,52-depth[i])/2)/H*100+'%';
+  wrap.style.height=Math.max(42,depth[i]-10)/H*100+'%';
   wrap.style.setProperty('--opening',value/2+'%');
   if(+input.value!==value)input.value=value;
   input.setAttribute('aria-valuetext',fmt(value)+' m³/s');
@@ -1418,7 +1530,7 @@ function syncGates(H){
  });
 }
 function flowDrawing(H){
- const {X,w,level,depth,surface}=riverLayout(H);
+ const {X,w,level,depth,surface,shore}=riverLayout(H);
  const f=scenario.frames[step];
  const preview=step===scenario.frames.length-1;
  let jets='';
@@ -1427,9 +1539,11 @@ function flowDrawing(H){
   if(q<=0)continue;
   const last=i===8,x=X[i+1]+1;
   const beach=$('scene').dataset.season==='Léto'&&[4,6].includes(i+1);
-  const destX=last?1514:x+Math.min(54,w[i+1]*(beach ? .13 : .45));
-  const destY=last?level(i)+depth[i]-3:surface(i+1,drawnAltitude(i+1));
-  const fromY=Math.min(level(i)+depth[i]*.62,Math.max(level(i)+4,destY-16));
+  const next=last?null:parts(i+1);
+  const destY=last?level(i)+depth[i]-3:surface(i+1,next.fixed+next.used);
+  const bank=last?x:shore(i+1,destY);
+  const destX=last?1514:bank+Math.min(40,(X[i+2]-12-bank)*(beach?.13:.5));
+    const own=parts(i);const fromY=Math.min(level(i)+depth[i]-2,Math.max(surface(i,own.fixed+own.used)+3,Math.min(level(i)+depth[i]*.62,destY-16)));
   const width=3+Math.sqrt(q/200)*12;
   const path='M'+x+' '+fromY+' Q'+(destX-8)+' '+(fromY-8)+' '+destX+' '+destY;
   jets+='<g pointer-events="none" fill="none" stroke-linecap="round">'+

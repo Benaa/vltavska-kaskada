@@ -249,7 +249,7 @@ th:first-child{text-align:left}
 <dialog id="explain"><button aria-label="Zavřít" onclick="this.parentElement.close()">×</button><h2>Jak číst krajinu</h2>
 <p id="simIntro" hidden>Táhni stavidlo dolů pro větší odtok a nahoru pro menší. Úplně nahoře je odtok nulový, úplně dole je 200 m³/s. Každá nádrž si pamatuje vlastní odtok i dobu změny. Světlá značka ukazuje průměr za 24 hodin. Tlačítko „Vrátit průměry“ obnoví výchozí hodnoty pro celou kaskádu.</p><p>Kliknutím na přehradu vybereš nádrž pro panel a graf. V měření i simulaci bubliny ukazují naplnění zásobního prostoru. Po kliknutí se pod krajinou zobrazí rozdělení objemu nádrže.</p>
 <p><b>Roční období</b> se mění automaticky podle zobrazeného data, v simulaci podle data výchozího měření. Krajina se pohybuje stále. Tlačítko ▶ u časové osy spustí záznamy od začátku roční historie. Pauza zastaví jen časovou osu.</p>
-<p><b>Plocha řezu odpovídá celkovému objemu nádrže.</b> Tmavá šedomodrá značí stálé nadržení, modrá využitou zásobu, světlý písek nevyužitou část zásobního prostoru a nejsvětlejší odstín retenci. Kliknutím na část pruhu zobrazíš její popisek. U Lipna I, Orlíku a Slap jsou objemy v pruhu zaokrouhlené na celé miliony m³. Čísla pod krajinou jsou v milionech m³. Výšky i dno jsou schematické. Nadmořskou výšku najdeš v detailu měření.</p>
+<p><b>Plocha řezu odpovídá celkovému objemu nádrže.</b> Tmavá petrolejová značí stálé nadržení, tyrkysová využitou zásobu, světlý písek nevyužitou část zásobního prostoru a nejsvětlejší odstín retenci. Kliknutím na část pruhu zobrazíš její popisek. U Lipna I, Orlíku a Slap jsou objemy v pruhu zaokrouhlené na celé miliony m³. Čísla pod krajinou jsou v milionech m³. Výšky i dno jsou schematické. Nadmořskou výšku najdeš v detailu měření.</p>
 <p>Objemy vycházejí ze <a href="https://www.pvl.cz/files/download/vodohospodarske-informace/studie-CVUT/VltavKas_popular_final.pdf#page=7">studie ČVUT</a> a <a href="https://www.pvl.cz/portal/pdp2022/PDP_DVL/II_UZIVANI_VOD/2_TABULKOVA_CAST/DVL_II_1_1d.pdf">údajů Povodí Vltavy</a>. U Štěchovic používáme dostupnou kapacitu pro daný záznam, jinak poslední úplnou. Chybí-li objem, využitou zásobu odhadujeme z procent.</p>
 <p>Svislý ukazatel v panelu měří výšku hladiny mezi úrovní stálého nadržení a horní mezí zásobního prostoru. Podíl výšky se může lišit od podílu objemu, protože nádrž má v různých výškách různou plochu.</p>
 <p>Časová osa je logaritmická. Vlevo jsou starší týdny, vpravo mají větší prostor poslední dny a hodiny. Šipkami vedle posuvníku nebo na klávesnici se posuneš o jeden dostupný záznam. Kliknutím na popisek skočíš k nejbližšímu záznamu. V grafu je nejnovější měření vždy vpravo. Při posunu do minulosti je vybraný čas oranžový. Podrobnost o bodu uvidíš při najetí myší, dotykem nebo šipkami na klávesnici.</p>
@@ -928,6 +928,64 @@ function ripple(start,end,y,amplitude,above,below,highlight=false){
  return band(-amplitude-.25,above)+band(amplitude+.25,below)+
   (highlight?'<path d="'+wave+'" fill="none" stroke="#c6efff" stroke-width="'+Math.min(1.3,amplitude)+'"/>':'');
 }
+function fishSchool(i,bed,height,shore,right){
+ if(height<11)return '';
+ const lanes=height>85?[.17,.37,.59,.79]:height>52?[.23,.5,.75]:height>32?[.3,.7]:[.5];
+ return lanes.map((fraction,j)=>{
+  const y=bed-height*(1-fraction);
+  const scale=Math.min(1.05,.049*height,[.88,.71,1,.78][(i+j)%4]);
+  // Keep the entire fish inside the bank, even at the low point of its stroke.
+  const left=shore(i,y+8*scale)+16*scale+2;
+  const run=right-16*scale-left-3;
+  if(run<9)return '';
+  const duration=3+2*run/(25+j*3);
+  const phase=duration*((i*17+j*31+13)%89)/89;
+  const gold=(i+j)%3===0;
+  const back=gold?'#ffc86a':'#a0e3e1',belly=gold?'#fff0af':'#e3faf0';
+  return `<g class="fish" aria-hidden="true" pointer-events="none" transform="translate(${left} ${y})"
+    data-run="${run}" data-duration="${duration}" data-phase="${phase}" data-beat="${.48+.07*j}" opacity=".92">
+    <g class="fishRun"><g class="fishTurn"><g transform="scale(${scale})"><g class="fishRise">
+    <path d="M-5 -3Q-3 -7 2 -6L4 -3M-4 3L-2 6 1 3" fill="${back}"/>
+    <path class="fishTail" d="M-7 0Q-10 -4 -14 -5L-13 0 -14 5Q-10 4 -7 0" fill="${back}"/>
+    <path d="M-9 0Q2 -10 11 0Q3 9 -9 0" fill="${back}"/>
+    <path d="M-8 0Q3 9 11 0Q3 3 -8 0" fill="${belly}"/>
+    <path d="M1 0L-3 3 -4 0" fill="#115367" opacity=".48"/>
+    <circle cx="6" cy="-1" r="1.25" fill="#0b3645"/>
+    </g></g></g></g></g>`;
+ }).join('');
+}
+let fishFrame=0;
+function startFish(){
+ cancelAnimationFrame(fishFrame);
+ const fish=Array.from($('scene').querySelectorAll('.fish'),el=>({
+  run:+el.dataset.run,duration:+el.dataset.duration,phase:+el.dataset.phase,beat:+el.dataset.beat,
+  body:el.querySelector('.fishRun'),turn:el.querySelector('.fishTurn'),
+  rise:el.querySelector('.fishRise'),tail:el.querySelector('.fishTail')
+ }));
+ if(!fish.length)return;
+ const slow=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ let last=-1;
+ function swim(){
+  const now=sceneTime();
+  if(now-last>=1/40){
+   last=now;
+   for(const f of fish){
+    const t=now*(slow?.65:1)+f.phase;
+    const angle=2*Math.PI*t/f.duration;
+    const x=f.run*(1-Math.cos(angle))/2;
+    const facing=Math.tanh(7*Math.sin(angle));
+    f.body.setAttribute('transform','translate('+x+' 0)');
+    f.turn.setAttribute('transform','scale('+facing+' 1)');
+    if(!slow){
+     f.rise.setAttribute('transform','translate(0 '+1.5*Math.sin(t*1.7)+') rotate('+3*Math.cos(t*1.7)+')');
+     f.tail.setAttribute('transform','translate(-8 0) scale('+(.76+.24*Math.cos(2*Math.PI*t/f.beat))+' 1) translate(8 0)');
+    }
+   }
+  }
+  fishFrame=requestAnimationFrame(swim);
+ }
+ swim();
+}
 function cascadePie(){
  const rows=totalVolume.map((_,i)=>parts(i));
  const sum=key=>rows.reduce((s,row)=>s+row[key],0);
@@ -944,8 +1002,8 @@ function cascadePie(){
  const used=clamp(sum('fixed')+sum('used')-fixed,0,capacity);
  const sectors=[
   ['Retence',extra,'#fff6e3'],
-  ['Stálé nadržení',fixed,'#111d32'],
-  ['Využito',used,'#1269db'],
+  ['Stálé nadržení',fixed,'#105576'],
+  ['Využito',used,'#16b6bf'],
   ['Nevyužito',capacity-used,'#f5dfb4']
  ];
  const turn=2*Math.PI,R=132,point=(a,r)=>[r*Math.cos(a),r*Math.sin(a)];
@@ -962,7 +1020,7 @@ function cascadePie(){
   const sweep=turn*n/total,end=angle+sweep,mid=angle+sweep/2;
   const compact=sweep<.88,small=sweep<.46;
   const [x,y]=point(mid,R*(compact?.77:.61));
-  const ink=color.startsWith('#f')?'#403522':'white';
+  const ink=color==='#16b6bf'?'#06373f':color.startsWith('#f')?'#403522':'white';
   const active=name==='Využito',storageSlice=active||name==='Nevyužito';
   const description=name+' · '+fmt(n,2)+' mil. m³ · '+(storageSlice?fmt(100*n/capacity,1)+' % zásobního prostoru':fmt(100*n/total,1)+' % celkového objemu');
   paths+='<path d="M0 0L'+point(angle,R)+'A132 132 0 '+(sweep>Math.PI?1:0)+' 1 '+point(end,R)+'Z" fill="'+color+'" stroke="#235854" stroke-width="1.25" data-amount="'+n+'"><title>'+description+'</title></path>';
@@ -975,7 +1033,7 @@ function cascadePie(){
    labels+='<g transform="'+rotate+'">'+
     text(0,-4-offset,name,size,ink,'middle',600)+
     text(0,19-offset,value,compact?18:23,ink,'middle',750)+
-    text(0,active?32:29,active?pct:(100-filled)+' %',active?(simActive?23:27):16,active?'#a1f2de':ink,'middle',active?750:600,active?'id="cascadePct"':'id="cascadeFreePct"')+'</g>';
+    text(0,active?32:29,active?pct:(100-filled)+' %',active?(simActive?23:27):16,ink,'middle',active?750:600,active?'id="cascadePct"':'id="cascadeFreePct"')+'</g>';
   }else labels+='<g transform="'+rotate+'">'+
     (small?'':text(0,-4,name,size,ink,'middle',600))+
     text(0,small?5:compact?14:19,value,small?13:compact?18:23,ink,'middle',750)+'</g>';
@@ -991,14 +1049,14 @@ function cascadePie(){
 function volumeKey(){
  cascadePie();
  const i=selected,{fixed,used,free,extra,known}=parts(i);
- const items=[['Stálé nadržení','Stálé',fixed,'#111d32'],['Využitá zásoba','Využito',used,'#1269db'],['Nevyužitá zásoba','Volno',free,'#f5dfb4'],['Retence','Retence',extra,'#fff6e3']];
+ const items=[['Stálé nadržení','Stálé',fixed,'#105576'],['Využitá zásoba','Využito',used,'#16b6bf'],['Nevyužitá zásoba','Volno',free,'#f5dfb4'],['Retence','Retence',extra,'#fff6e3']];
  const amount=n=>totalVolume[i]>=100?(n>0&&n<.5?'&lt;1':fmt(n,0)):fmt(n,3).replace(/0{1,2}$/,'');
  $('volumeKey').innerHTML='<div class="volname"><strong>'+names[i]+'</strong><span>'+amount(totalVolume[i])+' mil. m³</span></div>'+
  '<div class="volbar">'+items.map(([label,short,n,c],j)=>{
   if(n<=0)return '';
   const value=!known&&(j===1||j===2)?'—':amount(n);
   const detail=label+' · '+value+' mil. m³';
-  return '<button type="button" aria-label="'+detail+'" title="'+detail+'" style="width:'+100*n/totalVolume[i]+'%;background:'+c+';color:'+(j<2?'white':'#483718')+'"><span class="full">'+label+'</span><span class="short">'+short+'</span><b>'+value+'</b></button>';
+  return '<button type="button" aria-label="'+detail+'" title="'+detail+'" style="width:'+100*n/totalVolume[i]+'%;background:'+c+';color:'+(j===0?'white':j===1?'#06373f':'#483718')+'"><span class="full">'+label+'</span><span class="short">'+short+'</span><b>'+value+'</b></button>';
  }).join('')+'</div><output id="volDetail"></output>';
  $('volumeKey').onclick=e=>{
   const item=e.target.closest('.volbar button');
@@ -1048,7 +1106,7 @@ function panorama(H,replay=null){
   previousWater[i]=known?h:null;
   const glide=replay?'<g id="surface'+i+'">':shift?'<g class="glide" style="--lift:'+shift+'px">':'<g>';
   const clip='basin'+i;
-  z+=`<clipPath id="${clip}"><path d="M${x} ${upper}H${right-12}V${b}H${toe}Q${(x+toe)/2} ${b} ${x} ${upper}Z"/></clipPath><g clip-path="url(#${clip})">`+rect(x,y,w[i],depth[i]+1,known?'#f5dfb4':'url(#missing)')+(known?rect(x,upper,w[i],limit-upper,'#fff6e3')+glide+rect(x,b-h,w[i],h+1+Math.max(0,-shift),'#1269db')+ripple(shore(i,Math.min(b,b-h+2.3))+1,right-12,b-h,Math.min(1.8,(lower-b+h)*.4,(b-h-limit)*.4),'#f5dfb4','#1269db',true):'');
+  z+=`<clipPath id="${clip}"><path d="M${x} ${upper}H${right-12}V${b}H${toe}Q${(x+toe)/2} ${b} ${x} ${upper}Z"/></clipPath><g clip-path="url(#${clip})">`+rect(x,y,w[i],depth[i]+1,known?'#f5dfb4':'url(#missing)')+(known?rect(x,upper,w[i],limit-upper,'#fff6e3')+glide+rect(x,b-h,w[i],h+1+Math.max(0,-shift),'#16b6bf')+ripple(shore(i,Math.min(b,b-h+2.3))+1,right-12,b-h,Math.min(1.8,(lower-b+h)*.4,(b-h-limit)*.4),'#f5dfb4','#16b6bf',true):'');
   for(let j=0;j<9;j++){let sx=x+rand()*w[i],sy=b-rand()*h*.9,end=sx+rand()*19;if(known&&depth[i]>40)z+=line(sx,sy,end,sy,'#a8f3ed',1.6,'opacity=".58"')}
   if(simActive&&scenario&&scenario.frames[step].delta[i]){
    const oldY=surface(i,fixed+scenario.base[i][1]);
@@ -1058,7 +1116,8 @@ function panorama(H,replay=null){
   if(!replay&&known&&[0,4,6].includes(i))z+=glide+recreation(i,shore(i,b-h),right-shore(i,b-h),b-h,h,s,y)+'</g>';
   z+='<g clip-path="url(#'+clip+')">';
    if(known){
-    z+=rect(x,lower,w[i],b-lower,'#111d32');
+    z+=rect(x,lower,w[i],b-lower,'#105576');
+    z+=fishSchool(i,b,h-Math.max(0,shift),shore,right-12);
    }
    z+='</g>'+`<path d="M${right-11} ${b+1}v-${depth[i]+9}h10l2 ${depth[i]+9}Z" fill="#ded6bc" stroke="#61726a" stroke-width="2"/><path d="M${right-7} ${y-7}l-1 ${depth[i]+5}" stroke="#f9f0cf" stroke-width="3"/>`;
  }
@@ -1199,7 +1258,7 @@ let simActive=false,scenario=null,step=0;
 function hills(){
  const h=740;
  const focus=$('scene').contains(document.activeElement);
- $('scene').innerHTML=panorama(h);volumeKey();
+ $('scene').innerHTML=panorama(h);startFish();volumeKey();
  const instant=simActive?new Date(stamp(latest)+step*15*60000).toISOString().slice(0,16):current;
  $('landDay').dateTime=instant.slice(0,10);
  $('landDay').textContent=long(instant.slice(0,10));

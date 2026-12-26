@@ -937,7 +937,6 @@ function cascadePie(){
   chart.innerHTML='<span>Neúplné údaje pro kaskádu</span>';
   return;
  }
- const est=!simActive&&rows.some((_,i)=>interpolated(i)||values[i]?.[1]==null);
  // Keep a single reference split across seasons without changing total water.
  const extra=sum('extra');
  const capacity=storage.reduce((s,v,i)=>s+(i===7?capacities[i]:v),0);
@@ -951,7 +950,7 @@ function cascadePie(){
  ];
  const turn=2*Math.PI,R=132,point=(a,r)=>[r*Math.cos(a),r*Math.sin(a)];
  let angle=Math.PI/2-Math.PI*(fixed+2*extra)/total;
- const heading='Celá kaskáda'+(est?' · odhad':'');
+ const heading='Celá kaskáda';
  let paths='',labels='';
  for(const [name,n,color] of sectors){
   if(n<=0)continue;

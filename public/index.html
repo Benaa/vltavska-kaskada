@@ -245,7 +245,7 @@ th:first-child{text-align:left}
 <div id="legend" class="legend"></div></section></div>
 <div class="controls"><div class="dateblock"><button id="play" aria-label="Přehrát rok"></button><div><span id="timeLabel"></span><b id="when"></b></div></div>
 <div class="time"><div class="track"><button id="prev" title="Předchozí záznam" aria-label="Předchozí záznam">‹</button><input id="bar" type="range" min="0" step="1" aria-label="Čas zobrazený v krajině a panelu"><button id="next" title="Další záznam" aria-label="Další záznam">›</button></div><div id="tick"></div></div><button id="last">Nejnovější</button></div>
-<div class="meta"><span id="coverage"></span><span>Velikosti nádrží a výškové stupně jsou orientační.</span><span><a id="report" target="_blank" rel="noopener">ČHMÚ</a> · <a id="source" target="_blank" rel="noopener">Povodí Vltavy</a> · <a id="daily" target="_blank" rel="noopener">Kolik vody</a></span></div></div><footer style="text-align:center;padding:12px 0 22px;color:#456869;font-size:14px"><span id="sync"></span>Kontakt: <a href="mailto:mb78@volny.cz">mb78@volny.cz</a></footer></main>
+<div class="meta"><span id="coverage"></span><span>Velikosti nádrží a výškové stupně jsou orientační.</span><span><a id="report" target="_blank" rel="noopener">ČHMÚ</a> · <a id="source" target="_blank" rel="noopener">Povodí Vltavy</a> · <a id="daily" target="_blank" rel="noopener">Kolik vody</a></span></div></div><footer style="text-align:center;padding:12px 0 22px;color:#456869;font-size:14px"><span id="sync"></span>Made with ❤️ and ChatGPT by <a href="mailto:mb78@volny.cz">mb78@volny.cz</a></footer></main>
 <dialog id="explain"><button aria-label="Zavřít" onclick="this.parentElement.close()">×</button><h2>Jak číst krajinu</h2>
 <p id="simIntro" hidden>Táhni stavidlo dolů pro větší odtok a nahoru pro menší. Úplně nahoře je odtok nulový, úplně dole je 200 m³/s. Každá nádrž si pamatuje vlastní odtok i dobu změny. Světlá značka ukazuje průměr za 24 hodin. Tlačítko „Vrátit průměry“ obnoví výchozí hodnoty pro celou kaskádu.</p><p>Kliknutím na přehradu vybereš nádrž pro panel a graf. V měření i simulaci bubliny ukazují naplnění zásobního prostoru. Po kliknutí se pod krajinou zobrazí rozdělení objemu nádrže.</p>
 <p><b>Roční období</b> se mění automaticky podle zobrazeného data, v simulaci podle data výchozího měření. Krajina se pohybuje stále. Tlačítko ▶ u časové osy spustí záznamy od začátku roční historie. Pauza zastaví jen časovou osu.</p>
@@ -999,7 +999,7 @@ function panorama(H,replay=null){
  let z=`<defs><pattern id="missing" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(40)"><rect width="12" height="12" fill="#e2ece4"/><rect width="4" height="12" fill="#c2d5ce"/></pattern>
  <linearGradient id="sky" x2="0" y2="1"><stop stop-color="${palette.sky[0]}"/><stop offset="1" stop-color="${palette.sky[1]}"/></linearGradient>
  <linearGradient id="water" x2=".12" y2="1"><stop stop-color="${palette.water[0]}"/><stop offset="1" stop-color="${palette.water[1]}"/></linearGradient>
- <pattern id="rock" width="57" height="31" patternUnits="userSpaceOnUse"><path stroke="#eff4ce" opacity=".17" d="M3 9h9m8 12h4m17 -9h12" stroke-width="2.5" stroke-linecap="round"/></pattern>
+ <pattern id="rock" width="57" height="31" patternUnits="userSpaceOnUse"><rect width="57" height="31" fill="#226863"/><path stroke="#eff4ce" opacity=".17" d="M3 9h9m8 12h4m17 -9h12" stroke-width="2.5" stroke-linecap="round"/></pattern>
  <g id="fir"><path d="M0 0v-32" stroke="#584b32" stroke-width="3"/><path d="M0 -62L-12 -35H-7L-17 -20H-11L-21 -6Q0 -1 21 -6L11 -20H17L7 -35H12Z" fill="currentColor"/><path d="M0 -62L-12 -35H-7L-17 -20H-11L-21 -6L0 -16Z" fill="#ecfcb3" opacity=".24"/>${snow}</g>
  ${seasonalDefs()}
  <g id="cloud"><path fill="#fffdf4" opacity=".88" d="M-62 0Q-53 -18 -29 -14C-12 -47 22 -41 29 -15Q58 -21 71 0Z"/></g>
@@ -1017,8 +1017,7 @@ function panorama(H,replay=null){
  for(let i=0;i<9;i++){
   seed=99+431*i;
   const y=level(i),x=X[i],right=X[i+1],b=y+depth[i];
-  z+=rect(x-1,y-7,w[i]+1,H-y+7,'#226863');
-  z+=rect(x-1,b,w[i]+1,H-b,'url(#rock)');
+  z+=rect(x-1,y-7,w[i]+1,H-y+7,'url(#rock)');
   z+=`<path d="M${x-1} ${y-7}Q${x+w[i]/2} ${y-23} ${right} ${y-7}V${y+15}H${x-1}Z" fill="${palette.bank}"/>`;
   for(let j=0;j<w[i]/12;j++)z+=obj('fir',x+rand()*w[i],y-6-rand()*12,.31+rand()*.45,colors[Math.floor(rand()*4)]);
   for(let j=0;j<Math.floor(w[i]/48);j++){
@@ -1049,7 +1048,7 @@ function panorama(H,replay=null){
    }
    z+='</g>'+`<path d="M${right-11} ${b+1}v-${depth[i]+9}h10l2 ${depth[i]+9}Z" fill="#ded6bc" stroke="#61726a" stroke-width="2"/><path d="M${right-7} ${y-7}l-1 ${depth[i]+5}" stroke="#f9f0cf" stroke-width="3"/>`;
  }
- z+=rect(0,level(0)-7,41,H-level(0)+7,'#206963')+rect(1480,level(8)-7,40,H-level(8)+7,'#206963')+rect(0,H-16,1520,16,'#1d6463');
+ z+=rect(0,level(0)-7,41,H-level(0)+7,'url(#rock)')+rect(1480,level(8)-7,40,H-level(8)+7,'url(#rock)');
 
  if(s.weights[0]||lastMix[0])z+=weather(0,H);
  if(s.weights[3]||lastMix[3])z+=weather(3,H);

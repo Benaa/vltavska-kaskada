@@ -1755,8 +1755,8 @@ const playMiniature=(()=>{
   return s;
  }
  const cabinExit=35;
- function reader(t){
-  const seat=-49,bank=-9;
+ function reader(t,bank=8){
+  const seat=-49;
   const walk=smooth((t-.58)/1.82)-smooth((t-16.1)/2.05);
   const seated=windowed(t,2.25,16.35,.35);
   const chair=rod(-13,-3,10,-8,ink)+rod(-8,-9,10,0,ink)+rod(8,-8,-7,0,ink)
@@ -1805,7 +1805,8 @@ const playMiniature=(()=>{
   const origin=site.transform.baseVal.getItem(0).matrix,scale=site.transform.baseVal.getItem(1).matrix.a;
   const left=(shore(6,origin.f+y*scale)-origin.e)/scale,right=(X[7]-12-origin.e)/scale;
   const span=right-left;
-  let s=reader(t);
+  // Keep the chair on dry ground and leave room for the passing paddler.
+  let s=reader(t,clamp(y-21,-6,22));
   for(const wind of [true,false]){
    const start=wind?1.12:0,finish=wind?18.9:17.65;
    const walk=windowed(t,start,finish,wind?3:2.5);

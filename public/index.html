@@ -139,6 +139,7 @@ th:first-child{text-align:left}
 
 @keyframes glide{from{transform:translateY(var(--lift))}to{transform:translateY(0)}}
 .glide{animation:glide var(--step-duration,.53s) linear both}
+#scene:has(.slapyTrip) #waterLayer6 .lakeLeisure{visibility:hidden}
 .site:hover{filter:drop-shadow(0 0 3px #fefbbc)}
 
 .riverFrame{position:relative}
@@ -615,7 +616,20 @@ const localArt=[
  ${[-35,-7,26].map((x,i)=>`<g transform="translate(${x} -6)"><path d="M-7 0V-${i===1?46:37}h4v4h4v-4h5v4h4v-4h3V0Z" fill="#fff8dc" stroke="#ba9369" stroke-width="1.2"/><path d="M1 -29v5m0 6v5m0 4v7" stroke="#475269" stroke-width="4"/></g>`).join('')}
  <path stroke="#495868" stroke-width="3.5" d="M-17 -27v6m0 4v6M11 -27v6m0 4v6m7 -16v6m0 4v6"/>`,
  `<path d="M-34 0L-26 -19L-16 -18L-12 -35L-5 -34L-4 -28H8L10 -18L17 -21L20 -31L25 -29L31 0Z" fill="#af8060" stroke="#704931" stroke-width="2"/><path d="M-29 -4V-25l8 3v9h12v-8l9 4 3 8h13l6 9H-29Z" fill="#edc795"/><path d="M-21 0v-7q4-8 8 0v7M-7 -26v6m27 6v6" stroke="#58422e" stroke-width="4"/>`,
- `<path d="M-16 0l6 -47H9L16 0M-14 -2L11 -22L-10 -40M14 -2L-11 -22L10 -40M-15 -21H15" stroke="#703f28" stroke-width="4" fill="none"/><path d="M-15 -46H15V-37H-15Z" fill="#ffd390" stroke="#803e23" stroke-width="3"/><path d="M-20 -47L0 -61L20 -47Z" fill="#a4492b"/><path d="M-13 -50L0 -60L13 -50" stroke="#ffdda3" stroke-width="3" fill="none"/>`,
+ // Slapy: timber cabin with a projecting glazed veranda.
+ `<g stroke-linejoin="round">
+ <path d="M-29 -2V-32L-5 -62L23 -34L31 -31V0Z" fill="#61372b" stroke="#432b25" stroke-width="2"/>
+ <path d="M-26 -34L-5 -60L16 -34Z" fill="#794734"/>
+ <path d="M-31 -32L-5 -64L22 -34" stroke="#412b29" stroke-width="4" fill="none"/>
+ <path d="M-27 -34L-5 -61L16 -36" stroke="#cb9064" stroke-width="1.5" fill="none"/>
+ <path d="M-28 -29H22V0H-28Z" fill="#905337"/><path d="M22 -29L31 -24V-3L22 0Z" fill="#593226"/>
+ <path d="M-28 -3H22M-28 -7H22M-28 -11H22M-28 -15H22" stroke="#613524" stroke-width="1.5"/>
+ <path d="M-34 -25L-22 -35L19 -38L35 -27L23 -26Z" fill="#483733" stroke="#392829" stroke-width="2"/>
+ <path d="M-34 -25L23 -26L35 -27" fill="none" stroke="#da9c5d" stroke-width="2.5"/>
+ <rect x="-14" y="-48" width="18" height="11" rx=".6" fill="#a9dcd9" stroke="#1e5653" stroke-width="2"/>
+ <path d="M-8 -48v11M-2 -48v11" stroke="#1e5653" stroke-width="1.8"/>
+ ${[[-25,-22,12,12],[-9,-22,12,12],[7,-22,12,12]].map(([x,y,w,h])=>rect(x,y,w,h,'#a9dcd9',.6,'stroke="#1e5653" stroke-width="2"')+line(x+w/2,y,x+w/2,y+h,'#275e58',1.8)+line(x,y+h*.54,x+w,y+h*.54,'#275e58',1.2)).join('')}
+ <path d="M-28 -8H22" stroke="#ffd593" stroke-width="2"/></g>`,
  `<path d="M-31 0v-16L-14 -31L1 -16V0Z" fill="#9d542d"/><path d="M-37 -14L-15 -34L6 -14" stroke="#533621" stroke-width="6" fill="none"/><path d="M-24 -13h8v8h-8Z" fill="#ffcf67"/><path d="M-10 0v-14" stroke="#42281f" stroke-width="7"/><path d="M18 0v-45" stroke="#98542a" stroke-width="9"/><path d="M4 -37l14 5 15 -5-5 8H8Z" fill="#f3c64d"/><path d="M14 -23h9m-9 7h9m-9 -24h9" stroke="#632d20" stroke-width="4"/>`,
  `<path d="M-42 -12H42" stroke="#414e51" stroke-width="5"/><path d="M-38 -11V0M-13 -11V0M13 -11V0M38 -11V0" stroke="#cab191" stroke-width="6"/>
  ${[-39,-13,13].map(x=>`<path transform="translate(${x} -13)" d="M0 0Q13 -29 26 0M4 -7L9 0L13 -14L18 0L22 -7" stroke="#894334" stroke-width="3" fill="none"/>`).join('')}`
@@ -623,8 +637,8 @@ const localArt=[
 function landmark(i,x,y,width){
  const scale=Math.min(i===4?1.06:.91,(width-8)/[76,64,74,62,92,68,46,74,87][i]);
  const pos=x+width*[.79,.5,.75,.66,.76,.5,.78,.62,.56][i];
- const hint=['Klikni pro jízdu po skluzavce','','Klikni třikrát na elektrárnu','','Klikni pro projížďku kočárem','Klikni pro dostavbu hradu','Dvakrát klikni na rozhlednu','Dvakrát klikni na chatku nebo totem','Klikni pro příjezd vlaku'][i];
- const [left,height,hitWidth]=[[40,54,63],[],[29,53,63],[],[46,51,85],[34,35,65],[20,61,40],[38,46,72],[43,30,86]][i];
+ const hint=['Klikni pro jízdu po skluzavce','','Klikni třikrát na elektrárnu','','Klikni pro projížďku kočárem','Klikni pro dostavbu hradu','Klikni na chatku pro výlet na Slapech','Dvakrát klikni na chatku nebo totem','Klikni pro příjezd vlaku'][i];
+ const [left,height,hitWidth]=[[40,54,63],[],[29,53,63],[],[46,51,85],[34,35,65],[35,65,70],[38,46,72],[43,30,86]][i];
  const hit=hint?'<title>'+hint+'</title>'+rect(-left,-height,hitWidth,height,'transparent'):'';
  return `<g transform="translate(${Math.min(x+width-36*scale,pos)} ${y-3}) scale(${scale})" class="pick site" aria-hidden="true" data-i="${i}">${hit}<ellipse rx="34" ry="3" fill="#203932" opacity=".28"/>${localArt[i]}</g>`;
 }
@@ -1167,7 +1181,7 @@ function panorama(H,replay=null,patch=false){
    z+=line(x,oldY,right-6,oldY,'#fffdf2',2.4,'stroke-dasharray="5 4"');
   }
   z+=known?'</g></g>':'</g>';
-  if(!replay&&known&&[0,4,6].includes(i))z+=glide+recreation(i,shore(i,b-h),right-shore(i,b-h),b-h,h,s,y)+'</g>';
+  if(!replay&&known&&[0,4,6].includes(i))z+=glide+'<g class="lakeLeisure">'+recreation(i,shore(i,b-h),right-shore(i,b-h),b-h,h,s,y)+'</g></g>';
   z+='<g clip-path="url(#'+clip+')">';
    if(known){
     z+=rect(x,lower,w[i],b-lower,'url(#lakeFixed)');
@@ -1598,7 +1612,7 @@ function revealStation(){
 // Local miniature scenes. Anchor effects to the current SVG, including after a redraw.
 const playMiniature=(()=>{
  const active=new Map(),taps=new Map(),bubbles=[];
- const duration={0:3.6,2:12,4:7.8,5:12,6:7,7:12,8:5.8};
+ const duration={0:8,2:12,4:7.8,5:12,6:19,7:12,8:5.8};
  const limit=x=>Math.min(1,Math.max(0,x));
  const smooth=x=>{x=limit(x);return x*x*(3-2*x)};
  const windowed=(t,a,b,r=.25)=>smooth((t-a)/r)*smooth((b-t)/r);
@@ -1628,11 +1642,16 @@ const playMiniature=(()=>{
   }
   return s;
  }
- function slide(t){
-  const u=smooth((t-.3)/2.3),v=smooth((t-2.6)/.95);
-  // Follow the centre line of the curving slide.
-  const x=-14*(1-u)**2+26*u*(1-u)-7*u*u-27*v,y=-47*(1-u)**2-42*u*(1-u);
-  return group('',person(x,y+4*(1-v),t,'#dd3022',-1,u<1?'slide':'walk',1.08),windowed(t,0,3.6));
+ function slide(t,site){
+  const path=site.querySelector('path[stroke="#e4ab58"]');
+  const length=path.getTotalLength(),d=length*limit(t/4.15);
+  const a=path.getPointAtLength(d),b=path.getPointAtLength(Math.min(length,d+1));
+  const top=smooth((t-4.15)/.48),ride=smooth((t-4.8)/2.12),exit=smooth((t-6.92)/1.08);
+  const x=-14*(1-ride)**2+26*ride*(1-ride)-7*ride*ride-30*exit;
+  const y=-47*(1-ride)**2-42*ride*(1-ride);
+  const climbing=t<4.8;
+  const px=climbing?a.x+5*top:x,py=climbing?a.y-Math.abs(Math.sin(t*7.5))*(1-top):y+4*windowed(t,4.8,7.15,.22);
+  return group('',person(px,py,t,'#dd3022',climbing?(b.x<a.x?-1:1):ride<.55?1:-1,!climbing&&ride<1?'slide':climbing&&top===1?'rest':'walk',.98),windowed(t,0,8));
  }
  function plant(t){
   let s='',rebuild='';
@@ -1735,14 +1754,77 @@ const playMiniature=(()=>{
   }
   return s;
  }
- function tower(t){
-  const u=limit((t-.52)/1.22),rise=smooth((t-5.3)/1.6);
-  const angle=(-89*u*u+8*Math.sin((t-1.74)*14)*windowed(t,1.74,2.4,.15)+Math.sin(30*t)*windowed(t,0,.68)*3)*(1-rise);
-  let s=group('translate(-15 0) rotate('+angle+') translate(15 0)',localArt[6]);
-  if(t<1.6)s+='<path d="M-21 -10l10 3-9 2 9 2" fill="none" stroke="#fff9cd" stroke-width="3"/>'+rod(-21,-10,-11,-7,ink);
-  if(t>.4&&t<5.4)s+=rod(-16,0,-13,-5,'#96603a',4)+rod(-13,-5,-16,-7,'#ffd680',2);
-  for(let j=0;j<7;j++)s+=disk(-19-j*8,-4-Math.max(0,t-1.7)*(6+j%3*5),5+j%3,'#fff0c8',windowed(t,1.7,2.85,.36)*.76);
-  return s;
+ const cabinExit=35;
+ function reader(t){
+  const seat=-49,bank=-9;
+  const walk=smooth((t-.58)/1.82)-smooth((t-16.1)/2.05);
+  const seated=windowed(t,2.25,16.35,.35);
+  const chair=rod(-13,-3,10,-8,ink)+rod(-8,-9,10,0,ink)+rod(8,-8,-7,0,ink)
+    +rod(-12,-4,4,-6,'#ed8041',3)+rod(4,-6,12,-21,'#faf0c5',4)+rod(4,-6,12,-21,'#e55f43',2);
+  let s=at(seat,bank,shadow(16)+chair,windowed(t,1.35,17,.6));
+  const book='<path d="M-17 -21l8 3 6-4v10l-6 3-8-3Z" fill="#fff3c9" stroke="#195587" stroke-width="2"/>'
+    +rod(-9,-18,-9,-10,'#ba8144',1)+rod(-9,-17,-9+5*Math.sin(t*2),-21,'white',1.5);
+  const seatedBody=rod(3,-8,-6,-8,ink,3)+rod(-6,-8,-14,-4,ink,3)+rod(2,-9,6,-16,'#087e71',6)
+    +disk(7,-20,4,skin)+disk(5,-20,.8,ink)+rod(1,-23,12,-23,'#a9621c',2.2)+rect(4,-27,7,4,gold,2)
+    +rod(5,-15,-5,-12,'#117669',3)+disk(-5,-12,1.6,skin)+book;
+  s+=at(seat,bank,seatedBody,seated);
+  return s+at(0,0,person(cabinExit+(seat-cabinExit)*walk,bank*walk**4,t,'#117669',t<9?-1:1),windowed(t,.58,18.25)*(1-seated));
+ }
+ function kayak(t,seated){
+  const stroke=Math.sin(t*6),lean=stroke*1.6;
+  const paddle=group('rotate('+(stroke*39)+')',rod(-17,0,17,0,ink,1.6)+rect(-22,-2,8,4,'#f77c28',2)+rect(14,-2,8,4,'#f77c28',2));
+  const paddler=rod(0,-6,lean,-13,ink,7)+rod(0,-7,lean,-13,'#ed4d24',5)
+   +disk(lean,-18,4,skin)+disk(lean+2,-18,.8,ink)+rod(lean-3,-21,lean+5,-21,red,2.5)
+   +rod(lean,-13,7,-11+stroke*5,ink,2.5)+rod(lean,-13,-6,-11-stroke*5,ink,2.5);
+  const hatches=[-19,18].map(x=>at(x,-6.2,
+   rect(-4,-1.7,8,2.8,'#283039',1.2)+rod(-2,-1.1,2,-1.1,'#87949a',.75)
+   +rod(-2.6,-1.7,-2.6,1.3,'#151c22',.85)+rod(2.6,-1.7,2.6,1.3,'#151c22',.85))).join('');
+  return '<path d="M-36 -5.8Q-21 -6.1 -8 -7.2Q2 -8.6 12 -6.6Q26 -5.9 36 -7.6Q30 -3.4 24 -1.7Q6 .7 -28 -1.1Q-34 -2 -36 -5.8Z" fill="#ffda00" stroke="#99680b" stroke-width=".95"/>'
+   +'<path d="M-32 -4.7Q1 -6 31 -5.6" fill="none" stroke="#fff276" stroke-width="1.2"/><path d="M-30 -2.6Q0 -.5 26 -3" fill="none" stroke="#e9a700"/>'
+   +hatches+'<ellipse cy="-6.6" rx="7" ry="2.2" fill="#202830" stroke="#c3511f" stroke-width=".9"/><path d="M-14 -7l6 2m-6 0 6-2M9 -7l5 2m-5 0 5-2" stroke="#49371d" stroke-width=".8"/>'
+   +at(0,0,paddler+at(0,-11,paddle),seated);
+ }
+ function surf(t,seated){
+  const sail='<path d="M0 -3Q-3 -28 6 -51L-5 -48L-25 -14L-20 -7Z" fill="#455160" fill-opacity=".72" stroke="#fc6537" stroke-width="3.3" stroke-linejoin="round"/>'
+   +'<path d="M6 -51L-5 -48L-12 -36L3 -39Z" fill="#ff7940"/><path d="M-24 -14L-19 -9L-2 -5" fill="none" stroke="#d8e85e" stroke-width="2.3"/>'
+   +rod(-3,-42,2,-44,'#4e4e53',2)+rod(-16,-30,1,-32,'#ff8150',1.6)+rod(-21,-21,0,-23,'#ff8150',1.6)
+   +rod(-22,-14,0,-8,'#f4fcff',1.65)+rod(0,-3,6,-51,ink,1.3)+rod(-14,-17,2,-20,ink,2);
+  const rider=rod(-11,-3,-12,-12,ink,3)+rod(-4,-3,-12,-12,ink,3)+rod(-12,-12,-15,-19,'#136393',6)
+   +disk(-16,-24,3.8,skin)+rod(-19,-26,-13,-27,ink,3)+rod(-15,-18,-5,-19,ink,2.5)+disk(-5,-19,1.6,skin);
+  return '<path d="M-19 -3.6H10L16 -6Q14 0 5 0H-15Z" fill="#fff" stroke="#135770" stroke-width="1.2"/>'
+   +group('rotate('+(53*(1-seated)+Math.sin(3*t)*4)+')',sail)+at(0,0,rider,seated);
+ }
+ const lakeLayout=riverLayout(740);
+ function slapy(t,site){
+  const {shore,X}=lakeLayout;
+  const lake=$('waterLayer6').querySelector('rect[fill="url(#lakeUsed)"]');
+  if(!lake)return reader(t);
+  // Read the moving water level in the cabin's coordinate system, independent of zoom.
+  const inv=site.getCTM().inverse(),water=inv.multiply(lake.getCTM());
+  const y=water.f+water.d*lake.y.baseVal.value;
+  const origin=site.transform.baseVal.getItem(0).matrix,scale=site.transform.baseVal.getItem(1).matrix.a;
+  const left=(shore(6,origin.f+y*scale)-origin.e)/scale,right=(X[7]-12-origin.e)/scale;
+  const span=right-left;
+  let s=reader(t);
+  for(const wind of [true,false]){
+   const start=wind?1.12:0,finish=wind?18.9:17.65;
+   const walk=windowed(t,start,finish,wind?3:2.5);
+   const aboard=windowed(t,start+(wind?2.74:2.26),finish-(wind?2.72:2.25),.48);
+   const depart=wind?4.5:2.95,back=wind?15.57:14.8;
+   const u=limit((t-depart)/(back-depart));
+   const trip=Math.sin(u*Math.PI)**2;
+   const dock=wind?.42:.84;
+   const x=left+span*(dock-trip*(wind?.29:.31));
+   const bob=.85*Math.sin(t*4+(wind?0:3));
+   const gear=windowed(t,start+1.55,finish-1.6,.64);
+   const heading=2*smooth((u-.478)/.044)-1;
+   const wake=rod(-24,1,18,1,'#eaffff',1.4)+rod(-31,4,-12,4,'#cafaff',1.2);
+   const craft=wind?surf(t,aboard):kayak(t,aboard);
+   s+=at(x,y+bob,group('scale('+heading+' 1)',at(0,0,wake,aboard)+craft),gear);
+   const px=cabinExit+(left+span*dock-cabinExit)*walk;
+   s+=at(0,0,person(px,(y-4)*walk,t,wind?'#136393':red,(left+span*dock<cabinExit?-1:1)*(t<10?1:-1)),windowed(t,start,finish)*(1-aboard));
+  }
+  return '<g class="slapyTrip">'+s+'</g>';
  }
  function camp(t){
   const fire=windowed(t,1.85,9.2,.83);
@@ -1778,7 +1860,7 @@ const playMiniature=(()=>{
   s+=smoke(4,-32,t,9,27,6,'#8a9498')+smoke(4,-32,t+.04,8,25,4,'#fffdf3');
   return '<svg x="-44" y="-75" width="88" height="66" viewBox="-44 -75 88 66" overflow="hidden">'+at(x,0,s)+'</svg>';
  }
- const shows={0:slide,2:plant,4:carriage,5:kamyk,6:tower,7:camp,8:train};
+ const shows={0:slide,2:plant,4:carriage,5:kamyk,6:slapy,7:camp,8:train};
  let request=0;
  function animate(now){
   request=0;
@@ -1800,8 +1882,8 @@ const playMiniature=(()=>{
     if(site)site.style.opacity='';
     continue;
    }
-   if(i===2||i===6)site.style.opacity='0';
-   scene+=group(site.getAttribute('transform'),shows[i](t));
+   if(i===2)site.style.opacity='0';
+   scene+=group(site.getAttribute('transform'),shows[i](t,site));
   }
   for(let j=bubbles.length-1;j>=0;j--){
    const {x,y,top,start}=bubbles[j],age=(now-start)/1000;
@@ -1846,7 +1928,7 @@ const playMiniature=(()=>{
   if(!shows[i])return false;
   if(active.has(i))return true;
   const prev=taps.get(i),count=prev&&now-prev.time<1300?prev.count+1:1;
-  if(count<(i===2?3:i===6||i===7?2:1)){
+  if(count<(i===2?3:i===7?2:1)){
    taps.set(i,{time:now,count});
    site.animate([{filter:'brightness(1.7) drop-shadow(0 0 5px #ffe466)'},{filter:'brightness(1)'}],350);
   }else{

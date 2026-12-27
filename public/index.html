@@ -246,7 +246,30 @@ th:first-child{text-align:left}
 <div class="controls"><div class="dateblock"><button id="play" aria-label="Přehrát rok"></button><div><span id="timeLabel"></span><b id="when"></b></div></div>
 <div class="time"><div class="track"><button id="prev" title="Předchozí záznam" aria-label="Předchozí záznam">‹</button><input id="bar" type="range" min="0" step="1" aria-label="Čas zobrazený v krajině a panelu"><button id="next" title="Další záznam" aria-label="Další záznam">›</button></div><div id="tick"></div></div><button id="last">Nejnovější</button></div>
 <div class="meta"><span id="coverage"></span><span>Velikosti nádrží a výškové stupně jsou orientační.</span><span><a id="report" target="_blank" rel="noopener">ČHMÚ</a> · <a id="source" target="_blank" rel="noopener">Povodí Vltavy</a> · <a id="daily" target="_blank" rel="noopener">Kolik vody</a></span></div></div><footer style="text-align:center;padding:12px 0 22px;color:#456869;font-size:14px"><span id="sync"></span>Made with ❤️ and ChatGPT by <a href="mailto:mb78@volny.cz">mb78@volny.cz</a> 
-<div style="margin-top:8px"><a href="https://hits.sh/benaa.github.io/vltavska-kaskada/" target="_blank" rel="noopener noreferrer" title="Načtení stránky dnes a celkem · denní statistiky"><img referrerpolicy="no-referrer" height="20" alt="Načtení dnes / celkem" src="https://hits.sh/benaa.github.io/vltavska-kaskada.svg?view=today-total&amp;label=Dnes%20%2F%20celkem&amp;color=147874&amp;labelColor=385c62"></a></div></footer></main>
+<div style="margin-top:8px"><a href="https://hits.sh/benaa.github.io/vltavska-kaskada/" target="_blank" rel="noopener noreferrer" title="Načtení stránky dnes podle českého času a celkem" style="display:inline-flex;gap:4px;vertical-align:middle;text-decoration:none"><img id="dailyHits" referrerpolicy="no-referrer" height="20" alt="Dnes"><img referrerpolicy="no-referrer" height="20" alt="Celkem" src="https://hits.sh/benaa.github.io/vltavska-kaskada.svg?view=total&amp;label=Celkem&amp;color=147874&amp;labelColor=385c62"></a></div></footer></main>
+<script>
+(()=>{
+ // Hits.sh counts each badge request. Use a separate total for each Prague date.
+ const badge=document.getElementById('dailyHits');
+ const calendar=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Prague',year:'numeric',month:'2-digit',day:'2-digit'});
+ const day=calendar.format(new Date());
+ badge.src='https://hits.sh/benaa.github.io/vltavska-kaskada/dnes/'+day+'.svg?view=total&label=Dnes&color=147874&labelColor=385c62';
+ function checkDay(){
+  if(calendar.format(new Date())===day)return;
+  // An open tab is not a new page load. Reset the snapshot without requesting another badge.
+  clearInterval(clock);
+  document.removeEventListener('visibilitychange',checkDay);
+  window.removeEventListener('pageshow',checkDay);
+  const zero=document.createElement('span');
+  zero.textContent='Dnes　0';
+  zero.style.cssText='font:11px/20px Verdana,sans-serif;color:white;background:linear-gradient(90deg,#385c62 65%,#147874 65%);border-radius:3px;padding:0 6px';
+  badge.replaceWith(zero);
+ }
+ const clock=setInterval(checkDay,1000);
+ document.addEventListener('visibilitychange',checkDay);
+ window.addEventListener('pageshow',checkDay);
+})();
+</script>
 <dialog id="explain"><button aria-label="Zavřít" onclick="this.parentElement.close()">×</button><h2>Jak číst krajinu</h2>
 <p id="simIntro" hidden>Táhni stavidlo dolů pro větší odtok a nahoru pro menší. Úplně nahoře je odtok nulový, úplně dole je 200 m³/s. Každá nádrž si pamatuje vlastní odtok i dobu změny. Světlá značka ukazuje průměr za 24 hodin. Tlačítko „Vrátit průměry“ obnoví výchozí hodnoty pro celou kaskádu.</p><p>Kliknutím na přehradu vybereš nádrž pro panel a graf. V měření i simulaci bubliny ukazují naplnění zásobního prostoru. Po kliknutí se pod krajinou zobrazí rozdělení objemu nádrže.</p>
 <p><b>Roční období</b> se mění automaticky podle zobrazeného data, v simulaci podle data výchozího měření. Krajina se pohybuje stále. Tlačítko ▶ u časové osy spustí záznamy od začátku roční historie. Pauza zastaví jen časovou osu.</p>

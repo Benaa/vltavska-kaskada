@@ -1266,7 +1266,9 @@ function originTag(t,i){
  return 'PVL · '+tag;
 }
 const kind=t=>isWeek(t)?(data[t].some(v=>v?.[4]==='ISVS')?'ISVS · měsíční stav':weekly[t.slice(0,10)]?'Týdenní přehled':'Archiv PVL'):isDay(t)?'Denní průměr':t===latest?'Poslední měření':'Měření PVL';
-let current=latest,values=data[current],selected=6,period=365,timer,points=[],hover=-1;
+const linkedStation=()=>slugs.indexOf(location.hash.slice(1).toLowerCase());
+const defaultStation=slugs.indexOf('slapy');
+let current=latest,values=data[current],selected=linkedStation()<0?defaultStation:linkedStation(),period=365,timer,points=[],hover=-1;
 const fmt=(n,d=2)=>n==null?'—':n.toFixed(d).replace('.',','),date=t=>Number(t.slice(8,10))+'. '+Number(t.slice(5,7))+'.',long=t=>date(t)+' '+t.slice(0,4)+(t.length===16?'  '+t.slice(11):''),clamp=(n,lo,hi)=>Math.min(hi,Math.max(lo,n));
 function displayedCapacity(i){
  const row=values[i];
@@ -2243,6 +2245,9 @@ $('simulate').onclick=()=>{location.hash=simActive?'mereni':'simulace'};
 window.addEventListener('hashchange',()=>{
  const target=location.hash==='#simulace';
  if(target!==simActive)enterSimulation(target);
+ const station=linkedStation();
+ if(station>=0)select(station);
+ else if(!location.hash)select(defaultStation);
 });
 $('fromDam').onchange=e=>select(e.target.selectedIndex);
 $('extra').oninput=e=>setRate(selected,+e.target.value);

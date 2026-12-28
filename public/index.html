@@ -1288,7 +1288,8 @@ function originTag(t,i){
  return 'PVL · '+tag;
 }
 const kind=t=>isWeek(t)?(data[t].some(v=>v?.[4]==='ISVS')?'ISVS · měsíční stav':weekly[t.slice(0,10)]?'Týdenní přehled':'Archiv PVL'):isDay(t)?'Denní průměr':t===latest?'Poslední měření':'Měření PVL';
-const linkedStation=()=>[...slugs,'kaskada'].indexOf(location.hash.slice(1).toLowerCase());
+const stationLinks=[...slugs,'kaskada'];
+const linkedStation=()=>stationLinks.indexOf(location.hash.slice(1).toLowerCase());
 const defaultStation=slugs.indexOf('slapy');
 let current=latest,values=data[current],selected=linkedStation()<0?defaultStation:linkedStation(),period=365,timer,points=[],hover=-1;
 const fmt=(n,d=2)=>n==null?'—':n.toFixed(d).replace('.',','),date=t=>Number(t.slice(8,10))+'. '+Number(t.slice(5,7))+'.',long=t=>date(t)+' '+t.slice(0,4)+(t.length===16?'  '+t.slice(11):''),clamp=(n,lo,hi)=>Math.min(hi,Math.max(lo,n));
@@ -1670,7 +1671,11 @@ function moveIndex(i,pos){
  draw();
  playLabel(false);
 }
-function select(i){
+function select(i,updateLink=true){
+ if(updateLink&&!simActive&&stationLinks[i]&&location.hash!=='#'+stationLinks[i]){
+  // Push only user selections. Back and Forward restore the view via hashchange.
+  window.history.pushState(null,'','#'+stationLinks[i]);
+ }
  selected=i;if(simActive){syncEditor();showFrame(step)}else draw();revealStation();
 }
 function revealStation(){
@@ -2203,7 +2208,7 @@ $('tick').onclick=e=>{if(e.target.dataset.pos!=null){const pos=+e.target.dataset
 $('snapshot').textContent='Archiv obsahuje '+allTimes.length+' záznamů od '+long(allTimes[0])+' do '+long(latest)+'. Údaje slouží pro orientaci.';
 $('help').onclick=()=>{stop();pauseSimulation();$('explain').showModal()};
 window.addEventListener('resize',()=>{hills();revealStation();graph();ticks()});new ResizeObserver(()=>{if(timer)timer.chart=null;graph()}).observe(plot);
-stop();ticks();select(selected);
+stop();ticks();select(selected,false);
 // Reference flows use integer hundredths of m³/s. Each step lasts 900 s.
 // A signed volume is the difference relative to a steady reference, in m³.
 function meanFlows(snapshot,stations){
@@ -2417,16 +2422,16 @@ function enterSimulation(enable){
   $('origin').textContent=long(latest);
   if(!scenario)configureSimulation(false);else{syncEditor();showFrame(step)}
   revealStation();
- }else{select(previousDam);ticks()}
+ }else{select(previousDam,false);ticks()}
 }
 $('fromDam').innerHTML=names.map(n=>'<option>'+n+'</option>').join('');
-$('simulate').onclick=()=>{location.hash=simActive?'mereni':'simulace'};
+$('simulate').onclick=()=>{location.hash=simActive?stationLinks[previousDam]:'simulace'};
 window.addEventListener('hashchange',()=>{
  const target=location.hash==='#simulace';
  if(target!==simActive)enterSimulation(target);
  const station=linkedStation();
- if(station>=0)select(station);
- else if(!location.hash)select(defaultStation);
+ if(station>=0)select(station,false);
+ else if(!location.hash)select(defaultStation,false);
 });
 $('fromDam').onchange=e=>select(e.target.selectedIndex);
 $('extra').oninput=e=>setRate(selected,+e.target.value);

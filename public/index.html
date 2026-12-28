@@ -158,7 +158,12 @@ th:first-child{text-align:left}
 </style><style>
 #cascadePie{position:absolute;left:.6%;bottom:10.4%;width:21.58%;text-align:center;color:white}
 #cascadePie svg{display:block;width:100%;overflow:visible}
-#cascadePie path{cursor:help}
+#cascadePie{cursor:pointer;border-radius:12px}
+#cascadePie:focus-visible{outline:2px solid #fff9;outline-offset:3px}
+#cascadePie[aria-pressed=true] text:first-child{fill:#ffdc76;text-decoration:underline}
+#measurements.cascade .focus b{font-size:clamp(16px,1.35vw,21px)}
+#measurements.cascade .gaugeText .row{flex-wrap:wrap;gap:3px 8px}
+#measurements.cascade #pct{white-space:nowrap}
 #volumeKey{display:flex;align-items:center;gap:14px 22px;padding:15px 2.5%;color:#214749;background:white;border-bottom:1px solid #d5e3dd;font-size:14px;flex-wrap:wrap;font-variant-numeric:tabular-nums}
 #volumeKey strong{font-size:18px}.volname{display:grid;gap:3px;min-width:120px}
 .volbar{display:flex;height:54px;flex:1;min-width:0;border-radius:8px;overflow:hidden;outline:1px solid #16383c19}
@@ -175,7 +180,7 @@ th:first-child{text-align:left}
 <header><div class="title"><div class="brand"><svg aria-hidden="true" width="35" height="24" viewBox="0 0 35 24"><path d="M1 3h10v7h11v7h11M1 10h6v7h10v5h16" fill="none" stroke="#075a64" stroke-width="2.8" stroke-linejoin="round"/></svg></div><div><h1>Vltavská kaskáda</h1><p><span id="mode">Zaplnění zásobního prostoru</span> <span class="mobile">· Posuň krajinu do stran</span></p></div></div>
 <button id="simulate" aria-pressed="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 8h16m-4-4 4 4-4 4M2 17q2.5-3 5 0t5 0 5 0 5 0"/></svg><span>Simulovat odtok</span></button>
 <button id="help" aria-label="Jak číst obrázek a graf"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 11v6M12 6v2"/></svg>Jak to číst?</button></header>
-<div class="riverFrame"><div id="river" aria-label="Krajina s devíti nádržemi"><div id="sceneWrap"><div id="scene"></div><svg id="soil" aria-hidden="true" preserveAspectRatio="none"></svg><div id="cascadePie"></div><div id="gates" hidden></div></div></div>
+<div class="riverFrame"><div id="river" aria-label="Krajina s devíti nádržemi"><div id="sceneWrap"><div id="scene"></div><svg id="soil" aria-hidden="true" preserveAspectRatio="none"></svg><div id="cascadePie" role="button" tabindex="0" aria-label="Celá kaskáda – zobrazit vývoj zásoby" title="Zobrazit součet zásob všech devíti nádrží"></div><div id="gates" hidden></div></div></div>
 <div class="landDate"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18M8 14h1m3 0h1m3 0h1m-9 3h1m3 0h1"/></svg><time id="landDay"></time><span id="landHour"></span></div>
 <button type="button" id="wormToggle" aria-label="Žížaly" title="Zobrazit žížaly" aria-pressed="false">
 <svg aria-hidden="true" width="29" height="29" viewBox="0 0 32 32" fill="none">
@@ -240,9 +245,9 @@ th:first-child{text-align:left}
 <div class="row focus"><span>Hladina</span><b id="height"></b></div>
 <div class="row"><span>Stálé nadržení</span><b id="low"></b></div></div></div>
 <div class="row base"><span id="gapTitle">Do horní meze</span><b id="gap"></b></div></section>
-<section class="card trend"><div class="cap"><h2>Vývoj hladiny</h2>
+<section class="card trend"><div class="cap"><h2 id="trendTitle">Vývoj hladiny</h2>
 <div class="period" aria-label="Časový rozsah grafu a přehrávání"><button data-days="1">24 h</button><button data-days="7">7 dní</button><button data-days="30">30 dní</button><button data-days="365">Rok</button><button data-days="9999" title="Celá historie grafu a přehrávání">Od 2016</button></div></div>
-<div class="plot" id="plot" tabindex="0" role="group" aria-label="Graf hladiny, kliknutím nebo tažením nastav čas, šipkami procházej body a Enterem potvrď výběr"><svg id="chart" role="img"></svg><div id="tip" hidden></div></div>
+<div class="plot" id="plot" tabindex="0" role="group" aria-label="Časový graf, kliknutím nebo tažením nastav čas, šipkami procházej body a Enterem potvrď výběr"><svg id="chart" role="img"></svg><div id="tip" hidden></div></div>
 <div id="legend" class="legend"></div></section></div>
 <div class="controls"><div class="dateblock"><button id="play" aria-label="Přehrát rok"></button><div><span id="timeLabel"></span><b id="when"></b></div></div>
 <div class="time"><div class="track"><button id="prev" title="Předchozí záznam" aria-label="Předchozí záznam">‹</button><input id="bar" type="range" min="0" step="1" aria-label="Čas zobrazený v krajině a panelu"><button id="next" title="Další záznam" aria-label="Další záznam">›</button></div><div id="tick"></div></div><button id="last">Nejnovější</button></div>
@@ -277,7 +282,8 @@ th:first-child{text-align:left}
 <p><b>Plocha řezu odpovídá celkovému objemu nádrže.</b> Tmavší modrá značí stálé nadržení, světlejší modrá nad bílou přerušovanou čárou využitou zásobu, světlý písek nevyužitou část zásobního prostoru a nejsvětlejší odstín retenci. Kliknutím na část pruhu zobrazíš její popisek. U Lipna I, Orlíku a Slap jsou objemy v pruhu zaokrouhlené na celé miliony m³. Čísla pod krajinou jsou v milionech m³. Výšky i dno jsou schematické. Nadmořskou výšku najdeš v detailu měření.</p>
 <p>Objemy vycházejí ze <a href="https://www.pvl.cz/files/download/vodohospodarske-informace/studie-CVUT/VltavKas_popular_final.pdf#page=7">studie ČVUT</a> a <a href="https://www.pvl.cz/portal/pdp2022/PDP_DVL/II_UZIVANI_VOD/2_TABULKOVA_CAST/DVL_II_1_1d.pdf">údajů Povodí Vltavy</a>. U Štěchovic používáme dostupnou kapacitu pro daný záznam, jinak poslední úplnou. Chybí-li objem, využitou zásobu odhadujeme z procent.</p>
 <p>Svislý ukazatel v panelu měří výšku hladiny mezi úrovní stálého nadržení a horní mezí zásobního prostoru. Podíl výšky se může lišit od podílu objemu, protože nádrž má v různých výškách různou plochu.</p>
-<p>Období u grafu Vývoj hladiny platí i pro přehrávač. Roční osa přehrávače je logaritmická, takže poslední dny a hodiny mají více prostoru. Ostatní období mají rovnoměrnou časovou osu. Šipkami vedle posuvníku nebo na klávesnici se posuneš o jeden dostupný záznam. Kliknutím na popisek skočíš k nejbližšímu záznamu. V grafu je nejnovější měření vždy vpravo. Kliknutím nebo tažením v grafu posuneš oranžovou čáru i přehrávač na nejbližší záznam. Přehrávání se při tom pozastaví. Podrobnost o bodu uvidíš při najetí myší, dotykem nebo šipkami na klávesnici.</p>
+<p>Kliknutím na koláč nebo název <b>Celá kaskáda</b> zobrazíš součet využitých zásob všech devíti nádrží v milionech m³. Procento vyjadřuje podíl této zásoby na společné kapacitě. Kliknutím na nádrž se vrátíš k její hladině.</p>
+<p>Období u grafu platí i pro přehrávač. Roční osa přehrávače je logaritmická, takže poslední dny a hodiny mají více prostoru. Ostatní období mají rovnoměrnou časovou osu. Šipkami vedle posuvníku nebo na klávesnici se posuneš o jeden dostupný záznam. Kliknutím na popisek skočíš k nejbližšímu záznamu. V grafu je nejnovější měření vždy vpravo. Kliknutím nebo tažením v grafu posuneš oranžovou čáru i přehrávač na nejbližší záznam. Přehrávání se při tom pozastaví. Podrobnost o bodu uvidíš při najetí myší, dotykem nebo šipkami na klávesnici.</p>
 <p><b>Zásobní prostor</b> je část nádrže mezi stálým nadržením a horní mezí zásoby. Voda se tam ukládá pro pozdější využití. I při 0 % zůstává pod zásobním prostorem voda. Některé nádrže mají nad ním ještě prostor pro zachycení povodně.</p>
 <p><b>Od 2016</b> rozšíří graf i přehrávání na celý archiv. Měsíční údaje ISVS Voda jsou k prvnímu dni v měsíci do ledna 2026 včetně. Kořensko v nich chybí. Uložený objem nad stálým nadržením porovnáváme s kapacitou zásobního prostoru podle příslušného výkazu.</p>
 <p>Chybějící hladiny a naplnění jsou v krajině dopočítané. Mezi měřeními vzdálenými nejvýše 14 dní používáme přímou spojnici. U delších mezer používáme medián pro stejný měsíc alespoň ze tří jiných let. Pokud taková historie chybí, jako u Kořenska, používáme medián dostupných dnů dané nádrže. Ten nepopisuje skutečné výkyvy v minulosti. Šedá přerušovaná čára v grafu označuje dopočítané úseky.</p>
@@ -930,10 +936,10 @@ function drawSoil(H){
 // from PDP DVL II.1.1d. Use the reported operating capacity at Štěchovice.
 const storage=[252.991,1.442,12.155,1.730,343.078,4.652,200.5,3.344,2.523];
 const reserve=[33.156,0,0,0,93.422,0,0,0,0];
-function parts(i){
- const row=values[i]||[],p=filling(i);
+function parts(i,snapshot=values){
+ const row=snapshot[i]||[],p=filling(i,snapshot);
  const capacity=i===7?(Number.isFinite(row[1]+row[3])&&row[1]+row[3]>0?
-  row[1]+row[3]:displayedCapacity(i)):storage[i];
+  row[1]+row[3]:displayedCapacity(i,snapshot)):storage[i];
  const fixed=totalVolume[i]-capacity-reserve[i];
  const measured=Number.isFinite(row[1])&&Number.isFinite(row[3])&&Math.abs(row[1]+row[3]-capacity)<.011;
  const used=clamp(measured?row[1]:capacity*(p??0)/100,0,capacity);
@@ -1044,20 +1050,34 @@ function startFish(){
  }
  swim(last);
 }
-function cascadePie(){
- const rows=totalVolume.map((_,i)=>parts(i));
+const cascadeIndex=names.length;
+const measurementNames=[...names,'Celá kaskáda'];
+const cascadeCache=new WeakMap();
+function cascadeTotals(snapshot){
+ // Reuse the same volume balance for the pie, the panel and every chart sample.
+ if(cascadeCache.has(snapshot))return cascadeCache.get(snapshot);
+ const rows=totalVolume.map((_,i)=>parts(i,snapshot));
  const sum=key=>rows.reduce((s,row)=>s+row[key],0);
  const total=totalVolume.reduce((a,b)=>a+b,0);
- const chart=$('cascadePie');
- if(rows.some(row=>!row.known)){
-  chart.innerHTML='<span>Neúplné údaje pro kaskádu</span>';
-  return;
- }
- // Keep a single reference split across seasons without changing total water.
  const extra=sum('extra');
+ // Keep a single reference split across seasons without changing total water.
  const capacity=storage.reduce((s,v,i)=>s+(i===7?capacities[i]:v),0);
  const fixed=total-extra-capacity;
- const used=clamp(sum('fixed')+sum('used')-fixed,0,capacity);
+ const known=rows.every(r=>r.known);
+ const used=known?clamp(sum('fixed')+sum('used')-fixed,0,capacity):null;
+ const estimates=names.filter((_,i)=>snapshot[i]?.[4]==='odhad'||snapshot[i]?.[2]==null);
+ const result={total,extra,capacity,fixed,known,used,free:known?capacity-used:null,estimates};
+ cascadeCache.set(snapshot,result);
+ return result;
+}
+function cascadePie(){
+ const {total,extra,capacity,fixed,known,used}=cascadeTotals(values);
+ const chart=$('cascadePie');
+ chart.setAttribute('aria-pressed',selected===cascadeIndex);
+ if(!known){
+  chart.innerHTML='<strong>Celá kaskáda</strong><br>Neúplné údaje pro kaskádu';
+  return;
+ }
  const sectors=[
   ['Retence',extra,'#fff6e3'],
   ['Stálé nadržení',fixed,'url(#pieFixed)'],
@@ -1083,7 +1103,7 @@ function cascadePie(){
   const [x,y]=point(mid,R*(compact?.77:.61));
   const ink=color==='url(#pieUsed)'?'#032331':color.startsWith('#f')?'#403522':'white';
   const active=name==='Využito',storageSlice=active||name==='Nevyužito';
-  const description=name+' · '+fmt(n,2)+' mil. m³ · '+(storageSlice?fmt(100*n/capacity,1)+' % zásobního prostoru':fmt(100*n/total,1)+' % celkového objemu');
+  const description=name+' · '+fmt(n,0)+' mil. m³ · '+(storageSlice?fmt(100*n/capacity,0)+' % zásobního prostoru':fmt(100*n/total,0)+' % celkového objemu');
   paths+='<path d="M0 0L'+point(angle,R)+'A132 132 0 '+(sweep>Math.PI?1:0)+' 1 '+point(end,R)+'Z" fill="'+color+'" stroke="#235854" stroke-width="1.25" data-amount="'+n+'"><title>'+description+'</title></path>';
   const size=compact?12:14;
   const value=fmt(n,0);
@@ -1100,7 +1120,7 @@ function cascadePie(){
     text(0,small?5:compact?14:19,value,small?13:compact?18:23,ink,'middle',750)+'</g>';
   angle=end;
  }
- const summary='Zásobní prostor zaplněn na '+pct+' ('+fmt(used,2)+' z '+fmt(capacity,2)+' mil. m³)';
+ const summary='Zásobní prostor zaplněn na '+pct+' ('+fmt(used,0)+' z '+fmt(capacity,0)+' mil. m³)';
  chart.innerHTML='<svg viewBox="-164 -190 328 328" role="img" aria-label="'+heading+', '+fmt(total,0)+' mil. m³. '+summary+'">'+
   text(0,-170,heading,18,'#fff','middle',700)+text(0,-151,fmt(total,0)+' mil. m³',15,'#dcf6ef','middle',550)+
   waterDefs('pie')+paths+'<g pointer-events="none" fill="none" stroke-linejoin="round">'+
@@ -1109,15 +1129,16 @@ function cascadePie(){
 }
 function volumeKey(){
  cascadePie();
- const i=selected,{fixed,used,free,extra,known}=parts(i);
+ const i=selected,whole=i===cascadeIndex;
+ const {fixed,used,free,extra,known,total=totalVolume[i]}=whole?cascadeTotals(values):parts(i);
  const items=[['Stálé nadržení','Stálé',fixed,'linear-gradient(#216c87,#164866)'],['Využitá zásoba','Využito',used,'linear-gradient(#5fc6d7,#3386a0)'],['Nevyužitá zásoba','Volno',free,'#f5dfb4'],['Retence','Retence',extra,'#fff6e3']];
- const amount=n=>totalVolume[i]>=100?(n>0&&n<.5?'&lt;1':fmt(n,0)):fmt(n,3).replace(/0{1,2}$/,'');
- $('volumeKey').innerHTML='<div class="volname"><strong>'+names[i]+'</strong><span>'+amount(totalVolume[i])+' mil. m³</span></div>'+
+ const amount=n=>total>=100?(n>0&&n<.5?'&lt;1':fmt(n,0)):fmt(n,3).replace(/0{1,2}$/,'');
+ $('volumeKey').innerHTML='<div class="volname"><strong>'+measurementNames[i]+'</strong><span>'+amount(total)+' mil. m³</span></div>'+
  '<div class="volbar">'+items.map(([label,short,n,c],j)=>{
   if(n<=0)return '';
   const value=!known&&(j===1||j===2)?'—':amount(n);
   const detail=label+' · '+value+' mil. m³';
-  return '<button type="button" aria-label="'+detail+'" title="'+detail+'" style="width:'+100*n/totalVolume[i]+'%;background:'+(j===1&&fixed>0?'repeating-linear-gradient(white 0 6px,transparent 6px 10px) left/2px 100% no-repeat,':'')+c+';color:'+(j===0?'white':j===1?'#032331':'#483718')+'"><span class="full">'+label+'</span><span class="short">'+short+'</span><b>'+value+'</b></button>';
+  return '<button type="button" aria-label="'+detail+'" title="'+detail+'" style="width:'+100*n/total+'%;background:'+(j===1&&fixed>0?'repeating-linear-gradient(white 0 6px,transparent 6px 10px) left/2px 100% no-repeat,':'')+c+';color:'+(j===0?'white':j===1?'#032331':'#483718')+'"><span class="full">'+label+'</span><span class="short">'+short+'</span><b>'+value+'</b></button>';
  }).join('')+'</div><output id="volDetail"></output>';
  $('volumeKey').onclick=e=>{
   const item=e.target.closest('.volbar button');
@@ -1267,12 +1288,12 @@ function originTag(t,i){
  return 'PVL · '+tag;
 }
 const kind=t=>isWeek(t)?(data[t].some(v=>v?.[4]==='ISVS')?'ISVS · měsíční stav':weekly[t.slice(0,10)]?'Týdenní přehled':'Archiv PVL'):isDay(t)?'Denní průměr':t===latest?'Poslední měření':'Měření PVL';
-const linkedStation=()=>slugs.indexOf(location.hash.slice(1).toLowerCase());
+const linkedStation=()=>[...slugs,'kaskada'].indexOf(location.hash.slice(1).toLowerCase());
 const defaultStation=slugs.indexOf('slapy');
 let current=latest,values=data[current],selected=linkedStation()<0?defaultStation:linkedStation(),period=365,timer,points=[],hover=-1;
 const fmt=(n,d=2)=>n==null?'—':n.toFixed(d).replace('.',','),date=t=>Number(t.slice(8,10))+'. '+Number(t.slice(5,7))+'.',long=t=>date(t)+' '+t.slice(0,4)+(t.length===16?'  '+t.slice(11):''),clamp=(n,lo,hi)=>Math.min(hi,Math.max(lo,n));
-function displayedCapacity(i){
- const row=values[i];
+function displayedCapacity(i,snapshot=values){
+ const row=snapshot[i];
  return row?.[4]==='ISVS'?row[1]+row[3]:capacities[i];
 }
 const pick=(i,body)=>`<g class="pick" role="button" aria-label="${names[i]}, ${reading(i)}" aria-pressed="${selected===i}" tabindex="0" data-i="${i}"><title>${names[i]} · ${reading(i)}${!simActive&&values[i]?.[0]!=null?" · "+fmt(values[i][0])+" m n. m.":""} · zásobní prostor ${fmt(displayedCapacity(i))} mil. m³</title>${body}</g>`;
@@ -1323,8 +1344,8 @@ for(let i=0;i<stations.length;i++){
  }
 }
 function interpolated(i){return values[i]?.[4]==='odhad'}
-function filling(i){
- const [h,,pct]=values[i]||[];
+function filling(i,snapshot=values){
+ const [h,,pct]=snapshot[i]||[];
  if(pct!=null)return pct;
  if(!Number.isFinite(h))return null;
  const curve=storageCurves[i];
@@ -1365,9 +1386,40 @@ function hills(){
  if(simActive)syncGates(h);
  if(focus)river.querySelector('[aria-pressed=true]').focus({preventScroll:true});
 }
+function cascadePanel(){
+ const {total,capacity,used,free,fixed,known,estimates}=cascadeTotals(values);
+ const volume=n=>n==null?'—':fmt(n,0)+' mil. m³';
+ const pct=known?100*used/capacity:0;
+ $('pct').textContent=known?fmt(pct,0)+' %':'Bez dat';
+ $('pct').classList.toggle('empty',!known);
+ $('pct').title='Podíl využité zásoby na společné kapacitě';
+ $('fill').hidden=!known;
+ $('fill').parentElement.classList.toggle('empty',!known);
+ $('fill').style.height=pct+'%';
+ $('km').textContent='Součet 9 nádrží · Lipno I až Vrané';
+ $('totalVolume').textContent='Celkový objem '+volume(total);
+ $('capacity').textContent='Stálé nadržení '+volume(fixed);
+ $('high').textContent=volume(capacity);
+ $('height').textContent=volume(used);
+ $('low').textContent=volume(free);
+ $('gapTitle').textContent='Včetně stálého nadržení';
+ $('gap').textContent=volume(known?fixed+used:null);
+ $('coverage').textContent=!known?'Pro součet chybí údaje.':estimates.length?'Součet zahrnuje odhady pro '+estimates.join(', ')+'.':'Součet zásob všech devíti nádrží.';
+ $('source').href='https://www.pvl.cz/portal/nadrze/cz/pc/Objemy.aspx';
+ $('daily').href='https://kolikvody.cz/nadrze/';
+ $('report').href='https://opendata.chmi.cz/hydrology/product/data/report/';
+ $('report').textContent='ČHMÚ ↗';
+}
 function panel(){
- const [h,u,p,f]=values[selected]||[],[,id,oid,min,max]=stations[selected];
+ const whole=selected===cascadeIndex;
+ $('measurements').classList.toggle('cascade',whole);
+ $('trendTitle').textContent=whole?'Vývoj zásoby · mil. m³':'Vývoj hladiny';
+ $('high').previousElementSibling.textContent=whole?'Kapacita zásoby':'Horní mez';
+ $('height').previousElementSibling.textContent=whole?'Využito':'Hladina';
+ $('low').previousElementSibling.textContent=whole?'Volno':'Stálé nadržení';
  $('station').selectedIndex=selected;
+ if(whole)return cascadePanel();
+ const [h,u,p,f]=values[selected]||[],[,id,oid,min,max]=stations[selected];
  $('pct').textContent=p!=null?fmt(p,isWeek(current)?0:2)+' %':h==null?'Bez dat':reading(selected);
  $('pct').classList.toggle('empty',filling(selected)==null);
  $('fill').hidden=h==null;$('fill').parentElement.classList.toggle('empty',h==null);
@@ -1382,30 +1434,39 @@ function panel(){
  $('source').href='https://www.pvl.cz/portal/nadrze/cz/pc/Mereni.aspx?id='+id+'&oid='+oid;
  $('daily').href='https://kolikvody.cz/nadrze/'+slugs[selected];
 }
+function chartSample(t,i){
+  const snapshot=displayed[t];
+  if(i===cascadeIndex){
+   const sum=cascadeTotals(snapshot);
+   return {t,v:sum.used,estimate:sum.estimates.length>0};
+  }
+  return {t,v:snapshot[i]?.[0],estimate:snapshot[i]?.[4]==='odhad'};
+}
 function chartSeries(begin,end,period,selected){
  const rows=[],buckets=new Map();
  for(const t of Object.keys(data)){
   if(t.length!==16||t>latest)continue;
-  const v=data[t][selected]?.[0];
-  if(!Number.isFinite(v)||stamp(t)<begin)continue;
+  if(stamp(t)<begin)continue;
+  const sample=chartSample(t,selected);
+  if(!Number.isFinite(sample.v))continue;
   const day=t.slice(0,10);
   if(!buckets.has(day))buckets.set(day,[]);
-  buckets.get(day).push({t,v});
+  buckets.get(day).push(sample);
  }
  if(period>=30){
   const archiveRows=new Map();
   for(const t of [...days,...reports]){
-   const day=t.slice(0,10),row=displayed[t][selected];
-   if(buckets.has(day)||stamp(t)<begin||stamp(t)>end||!Number.isFinite(row?.[0]))continue;
-   const estimate=row[4]==='odhad';
-   if(!estimate||!archiveRows.has(day))archiveRows.set(day,{t,v:row[0],estimate});
+   const day=t.slice(0,10);
+   if(buckets.has(day)||stamp(t)<begin||stamp(t)>end)continue;
+   const sample=chartSample(t,selected);
+   if(Number.isFinite(sample.v)&&(!sample.estimate||!archiveRows.has(day)))archiveRows.set(day,sample);
   }
   rows.push(...archiveRows.values());
  }
  for(const [day,samples] of buckets){
   if(period<365)rows.push(...samples);
-  else if(day===latest.slice(0,10))rows.push({t:latest,v:data[latest][selected][0]});
-  else rows.push({t:day,v:samples.reduce((sum,p)=>sum+p.v,0)/samples.length,n:samples.length});
+  else if(day===latest.slice(0,10))rows.push(chartSample(latest,selected));
+  else rows.push({t:day,v:samples.reduce((sum,p)=>sum+p.v,0)/samples.length,n:samples.length,estimate:samples.some(p=>p.estimate)});
  }
  return rows.sort((a,b)=>byTime(a.t,b.t));
 }
@@ -1425,22 +1486,22 @@ function graph(){
  }
  const narrow=W<520,left=narrow?52:60,right=W-(narrow?14:20),top=19,bottom=H-24,end=stamp(latest);
  const full=period===archivePeriod,year=period>=365;
- const available=times.filter(t=>displayed[t][selected]?.[0]!=null);
+ const whole=selected===cascadeIndex,unit=whole?' mil. m³':' m n. m.';
  const grouped=period>=30;
  const begin=full?stamp(allTimes[0]):year?startYear:end-period*DAY;
  const rows=chartSeries(begin,end,period,selected);
  const list=rows.map(p=>p.t),a=rows.map(p=>p.v);
- const bounds=grouped?a.concat(available.filter(t=>stamp(t)>=begin).map(t=>displayed[t][selected][0])):a;
+ const bounds=grouped?a.concat(times.filter(t=>stamp(t)>=begin).map(t=>chartSample(t,selected).v).filter(Number.isFinite)):a;
  const lo=Math.min(...bounds),hi=Math.max(...bounds),range=Math.max(.02,hi-lo);
- const steps=[.01,.02,.03,.04,.05,.1,.15,.2,.25,.3,.4,.5,.75,1,1.5,2,3,4,5,10,20];
- const step=steps.find(s=>s>=range/4-1e-8)||range/4,minimum=Math.floor(lo/step+1e-7)*step,maximum=Math.max(minimum+step,Math.ceil(hi/step-1e-7)*step);
+ const steps=[.01,.02,.03,.04,.05,.1,.15,.2,.25,.3,.4,.5,.75,1,1.5,2,3,4,5,10,20,25,40,50,75,100,150,200,250];
+ const step=steps.find(s=>(!whole||s>=1)&&s>=range/4-1e-8)||range/4,minimum=Math.floor(lo/step+1e-7)*step,maximum=Math.max(minimum+step,Math.ceil(hi/step-1e-7)*step);
  const start=begin,x=t=>left+(right-left)*(stamp(t)-start)/Math.max(1,end-start),y=h=>top+(bottom-top)*(maximum-h)/(maximum-minimum);
  points=rows.map(p=>({...p,x:x(p.t),y:y(p.v)}));
  let chart='<defs><linearGradient id="tint" x2="0" y2="1"><stop stop-color="#35bab6" stop-opacity=".32"/><stop offset="1" stop-color="#74d2c3" stop-opacity=".06"/></linearGradient></defs>';
  const count=Math.round((maximum-minimum)/step),stride=H<140&&count>=4?2:1;
  for(let j=0;j<=count;j+=stride){
   const v=minimum+step*j,Y=y(v);
-  chart+=line(left,Y,right,Y,'#d7e5df',1,'stroke-dasharray="3 4"')+text(left-8,Y+4,fmt(v),12,'#496766','end');
+  chart+=line(left,Y,right,Y,'#d7e5df',1,'stroke-dasharray="3 4"')+text(left-8,Y+4,fmt(v,whole?0:2),12,'#496766','end');
  }
  const labels=narrow?3:W<740?5:7;
  for(let j=0;j<labels;j++){
@@ -1450,21 +1511,24 @@ function graph(){
  }
  const endPoint=points.at(-1),teal='#037e85',orange='#d96a22';
  // Split at missing months. An empty interval is not a measured trend.
- const segments=[];
+ const segments=[],areas=[];
  for(const point of points){
   const seg=segments.at(-1);
   const prev=seg?.at(-1),gap=prev?stamp(point.t)-stamp(prev.t):Infinity;
-  if(gap>36*DAY){segments.push([point]);continue}
+  if(gap>36*DAY){segments.push([point]);areas.push([point]);continue}
+  areas.at(-1).push(point);
   const limit=point.t.length===16&&prev.t.length===16?HOUR:2*DAY-1;
   if(point.estimate||prev.estimate||gap>limit){
    chart+=line(prev.x,prev.y,point.x,point.y,'#849b98',1.8,'stroke-dasharray="4 4"');
    segments.push([point]);
   }else seg.push(point);
  }
+ const route=seg=>seg.map(p=>p.x+','+p.y).join(' ');
+ for(const seg of whole?areas:segments){
+  if(seg.length>1)chart+='<polygon points="'+seg[0].x+','+bottom+' '+route(seg)+' '+seg.at(-1).x+','+bottom+'" fill="url(#tint)" opacity="'+(whole ? .66 : 1)+'"/>';
+ }
  for(const seg of segments){
-  const route=seg.map(p=>p.x+','+p.y).join(' ');
-  const solid=route;
-  if(seg.length>1)chart+='<polygon points="'+seg[0].x+','+bottom+' '+route+' '+seg.at(-1).x+','+bottom+'" fill="url(#tint)"/><polyline points="'+solid+'" fill="none" stroke="'+teal+'" stroke-width="2.65" stroke-linejoin="round" stroke-linecap="round"/>';
+  if(seg.length>1)chart+='<polyline points="'+route(seg)+'" fill="none" stroke="'+teal+'" stroke-width="2.65" stroke-linejoin="round" stroke-linecap="round"/>';
  }
  const dot=(X,Y,r,c,e='')=>'<circle cx="'+X+'" cy="'+Y+'" r="'+r+'" fill="'+c+'" '+e+'/>';
  points.forEach((p,i)=>{if(!p.estimate&&p.x-(points[i-1]?.x??-Infinity)>6&&(points[i+1]?.x??Infinity)-p.x>6)chart+=dot(p.x,p.y,2.5,teal)});
@@ -1473,18 +1537,18 @@ function graph(){
   let marker='';
  const showSelection=current!==latest&&stamp(current)>=start;
  if(showSelection){
-  const cx=x(current),cy=values[selected]?.[0]!=null?y(values[selected][0]):null;
+  const cx=x(current),v=chartSample(current,selected).v,cy=v!=null?y(v):null;
   marker+=line(cx,top-5,cx,bottom,orange,1.6,'stroke-dasharray="4 3"')+(cy==null?'':dot(cx,cy,6,orange,'stroke="#fff" stroke-width="2"'));
  }
   $('selectionMarker').innerHTML=marker;
  const note=' Šedě čárkovaně jsou odhady nebo mezery v měření.';
  $('coverage').textContent=$('coverage').textContent.replace(note,'')+(segments.length>1?note:'');
- $('legend').innerHTML='<span><i></i>'+(year?'Archiv a denní průměry':grouped?'Archiv a měření':'Měření')+(year?' · '+(list.some(isWeek)?list[0].slice(5,7)+'/'+list[0].slice(0,4)+' – '+latest.slice(5,7)+'/'+latest.slice(0,4):'od '+date(list[0])):' · '+date(list[0])+' – '+date(latest))+'</span>'+(showSelection?'<span><i class="orange"></i>'+(values[selected]?'Výběr':'Bez dat')+'</span>':current!==latest?'<span>Mimo graf</span>':'')+'<span class="end">Poslední měření <b>'+fmt(a.at(-1))+' m n. m.</b> · '+latest.slice(11)+'</span>';
+ $('legend').innerHTML='<span><i></i>'+(year?'Archiv a denní průměry':grouped?'Archiv a měření':'Měření')+(year?' · '+(list.some(isWeek)?list[0].slice(5,7)+'/'+list[0].slice(0,4)+' – '+latest.slice(5,7)+'/'+latest.slice(0,4):'od '+date(list[0])):' · '+date(list[0])+' – '+date(latest))+'</span>'+(showSelection?'<span><i class="orange"></i>'+(chartSample(current,selected).v!=null?'Výběr':'Bez dat')+'</span>':current!==latest?'<span>Mimo graf</span>':'')+'<span class="end">Poslední měření <b>'+fmt(a.at(-1),whole?0:2)+unit+'</b> · '+latest.slice(11)+'</span>';
  }
  chart+='<g id="selectionMarker"></g>';
  chart+='<g id="cursor" visibility="hidden"><line y1="'+top+'" y2="'+bottom+'" stroke="#214749" stroke-dasharray="2 3"/><circle r="5" stroke="white" fill="#143f44" stroke-width="2"/></g>';
  $('chart').setAttribute('viewBox','0 0 '+W+' '+H);
- $('chart').setAttribute('aria-label',names[selected]+', '+long(list[0])+' až '+long(latest)+', poslední hladina '+fmt(a.at(-1))+' m n. m.');
+ $('chart').setAttribute('aria-label',measurementNames[selected]+', '+long(list[0])+' až '+long(latest)+(whole?', poslední zásoba ':', poslední hladina ')+fmt(a.at(-1),whole?0:2)+unit);
  if(year&&points[0].x>left+140)chart+=text((left+points[0].x)/2,(top+bottom)/2,'Bez měření',13,'#6e8684');
  $('chart').innerHTML=chart;
  chartCache={key,data,times,updateSelection,selected,period,left,right,start,end};
@@ -1495,7 +1559,8 @@ function hideTip(){hover=-1;$('tip').hidden=true;$('cursor')?.setAttribute('visi
 function showPoint(i){
  hover=i;const p=points[i],tip=$('tip'),cursor=$('cursor');
  cursor.setAttribute('visibility','visible');cursor.setAttribute('transform','translate('+p.x+' 0)');cursor.lastElementChild.setAttribute('cy',p.y);
- tip.innerHTML=long(p.t)+(p.n?' · průměr PVL ('+p.n+' h)':p.estimate?' · odhad':isDay(p.t)?' · průměr':isWeek(p.t)?' · '+originTag(p.t,selected):'')+'<b>'+fmt(p.v)+' m n. m.</b>';tip.hidden=false;
+ const whole=selected===cascadeIndex;
+ tip.innerHTML=long(p.t)+(whole?(p.n?' · průměr ('+p.n+' h)':'')+(p.estimate?' · zahrnuje odhady':''):p.n?' · průměr PVL ('+p.n+' h)':p.estimate?' · odhad':isDay(p.t)?' · průměr':isWeek(p.t)?' · '+originTag(p.t,selected):'')+'<b>'+fmt(p.v,whole?0:2)+(whole?' mil. m³':' m n. m.')+'</b>';tip.hidden=false;
  tip.style.left=clamp(p.x-tip.offsetWidth/2,0,plot.clientWidth-tip.offsetWidth)+'px';
  tip.style.top=(p.y>tip.offsetHeight+12?p.y-tip.offsetHeight-10:p.y+9)+'px';
 }
@@ -1575,6 +1640,7 @@ function draw(){
  const report=isWeek(current),volume=values.every(v=>v?.[2]!=null);
  const total=values.filter(v=>v?.[0]!=null).length;
  $('mode').textContent='V bublinách je naplnění zásobního prostoru';
+ if(selected!==cascadeIndex){
  const tag=values[selected]?.[4],day=current.slice(0,10);
  const src=tag==='ČHMÚ'?'ČHMÚ':tag==='ISVS'?'ISVS Voda':tag?'RiverData':weekly[day]?'ČHMÚ':archive[day]?.some(v=>v?.[4]==='ISVS')?'ISVS Voda':'RiverData';
  const urls={'ČHMÚ':weekly[day]?.[0]||'https://opendata.chmi.cz/hydrology/product/data/report/','ISVS Voda':'https://voda.gov.cz/?page=akumulace-vod-ve-vodnich-nadrzich','RiverData':'https://riverdata.org/cs/reservoirs/'+(['lipno-i','lipno-ii'][selected]||slugs[selected])};
@@ -1593,6 +1659,7 @@ function draw(){
   $('report').href='https://kolikvody.cz/nadrze/'+slugs[selected];
   $('report').textContent='Denní průměr ↗';
  }
+ }
  hills();panel();graph();
  if(timer)timer.chart=chartCache;
 }
@@ -1607,7 +1674,7 @@ function select(i){
  selected=i;if(simActive){syncEditor();showFrame(step)}else draw();revealStation();
 }
 function revealStation(){
- const b=river.querySelector('[aria-pressed=true]'),edge=b.querySelector('.edge').getBoundingClientRect(),box=river.getBoundingClientRect();
+ const b=selected===cascadeIndex?$('cascadePie'):river.querySelector('.pick[aria-pressed=true]'),edge=(b.querySelector('.edge')||b).getBoundingClientRect(),box=river.getBoundingClientRect();
  const handle=simActive?$('gates').children[selected].getBoundingClientRect():edge;
  const left=Math.min(edge.left,handle.left),right=Math.max(edge.right,handle.right);
  if(left<box.left||right>box.right)river.scrollLeft+=(left+right)/2-box.left-box.width/2;
@@ -1798,7 +1865,59 @@ const playMiniature=(()=>{
    +group('rotate('+(53*(1-seated)+Math.sin(3*t)*4)+')',sail)+at(0,0,rider,seated);
  }
  const lakeLayout=riverLayout(740);
- function onShore(t,raking){
+ function snowFight(t){
+  const players=[[-169,4,red,gold],[-112,8,'#087e71','#f68f43'],[-55,4,'#136393','#c2ecff']];
+  const throws=[[0,2],[1,0],[2,1],[0,2],[2,0],[1,2],[0,1],[1,0],[2,0]];
+  const ball=(x,y,r)=>disk(x,y,r+1,'#5892b5')+disk(x,y,r,'#d7f4ff')+disk(x-.5,y-.8,r*.8,'white');
+  let snow='',people='';
+  const pose=players.map((_,j)=>({dir:j===2?-1:1,duck:0,kick:0,arm:''}));
+  throws.forEach(([from,to],k)=>{
+   const age=t-4.55-k*1.12,dir=Math.sign(to-from);
+   const [x,y,,mitten]=players[from],[tx,ty]=players[to];
+   const flight=Math.abs(to-from)===2?.86:.68;
+   const hit=age-flight,dodge=k%3===2;
+   if(age>=-.72&&age<.34){
+    const p=pose[from],load=windowed(age,-.72,-.18,.25);
+    p.dir=dir;
+    p.duck=load*6;
+    const wind=smooth((age+.55)/.3),release=smooth((age+.21)/.21);
+    const hx=4-12*wind+22*release,hy=-10+7*load-10*wind+3*release+8*smooth(age/.34);
+    p.arm=rod(0,-13,hx,hy,players[from][2],3.7)+disk(hx,hy,2.1,mitten);
+    if(age<0)p.arm+=ball(hx,hy-3,3.8*smooth((age+.54)/.15));
+   }
+   if(hit>-.29&&hit<.36){
+    const p=pose[to];
+    p.dir=-dir;
+    if(dodge)p.duck=10*windowed(hit,-.29,.36,.19);
+    else p.kick=dir*5*windowed(hit,0,.36,.09);
+   }
+   const endX=tx+(dodge?dir*19:0),endY=ty-(dodge?3:15);
+   if(age>=0&&hit<0){
+    const u=age/flight,arc=flight*33;
+    const px=x+dir*14+(endX-x-dir*14)*u,py=(y-20)*(1-u)+endY*u-4*arc*u*(1-u);
+    snow+=at(px,py,ball(0,0,4.2)+disk(-dir*7,0,1.7,'white')+disk(-dir*11,1,1,'white'));
+   }
+   if(hit>=0&&hit<.46){
+    const u=hit/.46;
+    for(let n=0;n<10;n++){
+     const a=n*2.4,r=(13+n%4*3)*u;
+     snow+=disk(endX+Math.cos(a)*r,endY+Math.sin(a)*r-11*u+16*u*u,2.7*(1-u),'#fff');
+    }
+   }
+  });
+  players.forEach(([x,y,coat,scarf],j)=>{
+   const {dir,duck,kick,arm}=pose[j];
+   const body=rod(0,-7,-4,0,ink,3)+rod(0,-7,4,0,ink,3)
+    +rect(-4,-15,8,10,coat,2)+rod(-2,-13,-6,-8,coat,3)+disk(-6,-8,2,scarf)
+    +disk(0,-18,4,skin)+disk(2,-18,.8,ink)+disk(0,-22,4.8,coat)+disk(0,-27,2.3,scarf)
+    +rod(-5,-20,5,-20,scarf,2.2)+rod(-4,-15,4,-15,scarf,2.7)+rod(-3,-15,-6,-10,scarf,2)
+    +(arm||rod(2,-12,6,-9,coat,3)+disk(6,-9,2,scarf));
+   people+=at(x,y,shadow(0,8)+group('translate('+kick+' 0) scale('+dir+' '+(1-duck/27)+')',body));
+  });
+  return '<g class="slapyTrip" data-activity="snow">'+people+'<g class="snowballs">'+snow+'</g></g>';
+ }
+ function onShore(t,raking,winter=false){
+  if(winter&&t>=3.8&&t<15.05)return snowFight(t);
   const coats=[red,'#087e71','#136393'],leaves=['#cc5025','#f8ae28','#a83c22','#e27c16'];
   let s='';
   for(let j=0;j<3;j++){
@@ -1808,7 +1927,7 @@ const playMiniature=(()=>{
    const phase=local+j*1.63;
    const sweep=(1-Math.cos(phase*4.4))/2;
    const wander=smooth((phase-5)/1.8)-smooth((phase-10)/2.3);
-   const target=-166+54*j+(raking?2*sweep:(j===1?-15:16)*wander);
+   const target=winter?-169+57*j:-166+54*j+(raking?2*sweep:(j===1?-15:16)*wander);
    const x=cabinExit+(target-cabinExit)*travel,y=(j===1?8:4)*travel;
    const walking=travel<1||(!raking&&((phase>5&&phase<6.8)||(phase>10&&phase<12.3)));
    const dir=travel<1?(t<9?-1:1):raking?1:(phase<5||phase>=10?-1:1)*(j===1?-1:1);
@@ -1849,7 +1968,7 @@ const playMiniature=(()=>{
  function slapy(t,site){
   const month=Number($('scene').dataset.month);
   if(month===10||month===11)return onShore(t,true);
-  if(month<4||month===12)return onShore(t,false);
+  if(month<4||month===12)return onShore(t,false,month!==3);
   const {shore,X}=lakeLayout;
   const lake=$('waterLayer6').querySelector('rect[fill="url(#lakeUsed)"]');
   if(!lake)return reader(t);
@@ -1994,7 +2113,14 @@ const playMiniature=(()=>{
 })();
 river.onclick=e=>{if(playMiniature(e))return;const b=e.target.closest('.pick');if(b)select(+b.dataset.i)};
 river.onkeydown=e=>{const b=e.target.closest('.pick');if(b&&['Enter',' '].includes(e.key)){e.preventDefault();select(+b.dataset.i)}};
-$('station').innerHTML=names.map(n=>'<option>'+n+'</option>').join('');
+$('cascadePie').onclick=()=>{
+ if(simActive){location.hash='kaskada';return}
+ select(cascadeIndex);
+};
+$('cascadePie').onkeydown=e=>{
+ if(e.key==='Enter'||e.key===' '){e.preventDefault();$('cascadePie').click()}
+};
+$('station').innerHTML=measurementNames.map(n=>'<option>'+n+'</option>').join('');
 $('station').onchange=e=>select(e.target.selectedIndex);
 document.querySelector('.period').onclick=e=>{
  const next=+e.target.dataset.days;
@@ -2286,13 +2412,14 @@ function enterSimulation(enable){
  $('simulate').setAttribute('aria-pressed',String(enable));$('simulate').querySelector('span').textContent=enable?'Zpět k měření':'Simulovat odtok';
  if(enable){
   previousDam=selected;
+  if(selected===cascadeIndex)selected=defaultStation;
   $('mode').textContent='Simulace odtoku · změna naplnění';
   $('origin').textContent=long(latest);
   if(!scenario)configureSimulation(false);else{syncEditor();showFrame(step)}
   revealStation();
  }else{select(previousDam);ticks()}
 }
-$('fromDam').innerHTML=$('station').innerHTML;
+$('fromDam').innerHTML=names.map(n=>'<option>'+n+'</option>').join('');
 $('simulate').onclick=()=>{location.hash=simActive?'mereni':'simulace'};
 window.addEventListener('hashchange',()=>{
  const target=location.hash==='#simulace';
